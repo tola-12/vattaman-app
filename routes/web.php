@@ -1,0 +1,66 @@
+<?php
+
+use App\Http\Controllers\AttendanceAdjustmentController;
+use App\Http\Controllers\AttendanceDashboardController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\QrAttendanceController;
+use App\Http\Controllers\SettingController;
+use App\Http\Controllers\StaffController;
+use Illuminate\Support\Facades\Route;
+
+// -----------------------------------------------------------------------------
+// Public Routes (Guests Only)
+// -----------------------------------------------------------------------------
+Route::middleware('guest')->group(function () {
+    Route::get('/', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login']);
+});
+
+// -----------------------------------------------------------------------------
+// Authenticated Routes (Staff & Admins)
+// -----------------------------------------------------------------------------
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // -------------------------------------------------------------------------
+    // 1. Staff Routes (អាចចូលបានទាំង Staff និង Admin ដើម្បីតេស្ត)
+    // -------------------------------------------------------------------------
+    Route::middleware('role:staff,hr_admin,system_admin')->prefix('staff')->name('staff.')->group(function () {
+        Route::get('/dashboard', function () {
+            return view('staff.dashboard');
+        })->name('dashboard');
+
+        Route::post('/scan/verify', [QrAttendanceController::class, 'verifyScan'])->name('scan.verify');
+    });
+
+    // -------------------------------------------------------------------------
+    // 2. Admin & HR Routes (គ្រប់គ្រងក្នុង Group តែមួយ គ្មានការស្ទួន)
+    // -------------------------------------------------------------------------
+    Route::middleware('role:hr_admin,system_admin')->prefix('admin')->name('admin.')->group(function () {
+
+        // Dashboards
+        Route::get('/dashboard', [AttendanceDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/attendance/dashboard', [AttendanceDashboardController::class, 'index'])->name('attendance.dashboard');
+
+        // Attendance Actions: Export CSV & Manual Adjustment
+        Route::get('/attendance/export', [AttendanceDashboardController::class, 'exportCsv'])->name('attendance.export');
+        Route::post('/attendance/adjust', [AttendanceAdjustmentController::class, 'store'])->name('attendance.adjust');
+
+        // Staff CRUD Management
+        Route::resource('staff', StaffController::class)->except(['show', 'destroy']);
+        Route::patch('staff/{staff}/toggle', [StaffController::class, 'toggleStatus'])->name('staff.toggle');
+
+        // Dynamic QR Office Kiosk
+        Route::get('/qr/kiosk', [QrAttendanceController::class, 'showKiosk'])->name('qr.kiosk');
+        Route::get('/qr/active-token', [QrAttendanceController::class, 'getActiveToken'])->name('qr.active-token');
+
+        // Audit Logs (ប្រវត្តិកែប្រែវត្តមាន)
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+
+        // System Settings
+        Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+        Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
+    });
+});

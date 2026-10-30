@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Department;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\UserScheduleAssignment;
+use App\Models\WorkSchedule;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+
+class StaffController extends Controller
+{
+    // ១. បង្ហាញបញ្ជីបុគ្គលិក ជាមួយ Search & Filter
+    public function index(Request $request)
+    {
+        $search = $request->input('search');
+        $departmentId = $request->input('department_id');
+
+        $users = User::with(['role', 'department'])
+            ->when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('employee_code', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->when($departmentId, function ($query, $departmentId) {
+                $query->where('department_id', $departmentId);
+            })
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        $departments = Department::all();
+
+        return view('admin.staff.index', compact('users', 'departments', 'search', 'departmentId'));
+    }
+
+    // ២. បង្ហាញ Form បង្កើតបុគ្គលិកថ្មី
+    public function create()
+    {
+        $roles = Role::all();
+        $departments = Department::all();
+        $schedules = WorkSchedule::where('is_active', true)->get();
+
+        return view('admin.staff.create', compact('roles', 'departments', 'schedules'));
+    }
+
+    // ៣. រក្សាទុកបុគ្គលិកថ្មីចូល Database ជាមួយ Transaction
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'employee_code' => ['required', 'string', 'max:50', 'unique:users,employee_code'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'phone_number' => ['nullable', 'string', 'max:20'],
+            'password' => ['required', 'string', 'min:6'],
+            'role_id' => ['required', 'exists:roles,id'],
+            'department_id' => ['nullable', 'exists:departments,id'],
+            'work_schedule_id' => ['required', 'exists:work_schedules,id'],
+        ], [
+            'employee_code.required' => 'សូមបញ្ចូលកូដសម្គាល់បុគ្គលិក',
+            'employee_code.unique' => 'កូដបុគ្គលិកនេះមានក្នុងប្រព័ន្ធរួចហើយ',
+            'name.required' => 'សូមបញ្ចូលឈ្មោះបុគ្គលិក',
+            'email.required' => 'សូមបញ្ចូលអាសយដ្ឋានអ៊ីមែល',
+            'email.unique' => 'អ៊ីមែលនេះត្រូវបានប្រើប្រាស់រួចហើយ',
+            'password.min' => 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៦ តួអក្សរ',
+        ]);
+
+        DB::transaction(function () use ($validated) {
+            // បង្កើត User
+            $user = User::create([
+                'employee_code' => $validated['employee_code'],
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone_number' => $validated['phone_number'],
+                'password' => Hash::make($validated['password']),
+                'role_id' => $validated['role_id'],
+                'department_id' => $validated['department_id'],
+                'is_active' => true,
+            ]);
+
+            // ភ្ជាប់កាលវិភាគការងារភ្លាមៗ (Effective ពីថ្ងៃនេះតទៅ)
+            UserScheduleAssignment::create([
+                'user_id' => $user->id,
+                'work_schedule_id' => $validated['work_schedule_id'],
+                'effective_date' => now()->toDateString(),
+            ]);
+        });
+
+        return redirect()->route('admin.staff.index')->with('success', 'បានបង្កើតគណនីបុគ្គលិកថ្មីដោយជោគជ័យ!');
+    }
+
+    // ៤. បង្ហាញ Form កែសម្រួលព័ត៌មានបុគ្គលិក
+    public function edit(User $staff)
+    {
+        $roles = Role::all();
+        $departments = Department::all();
+        $schedules = WorkSchedule::where('is_active', true)->get();
+        $currentSchedule = $staff->scheduleAssignments()->latest('effective_date')->first();
+
+        return view('admin.staff.edit', compact('staff', 'roles', 'departments', 'schedules', 'currentSchedule'));
+    }
+
+    // ៥. Update ព័ត៌មានបុគ្គលិក
+    public function update(Request $request, User $staff)
+    {
+        $validated = $request->validate([
+            'employee_code' => ['required', 'string', 'max:50', Rule::unique('users')->ignore($staff->id)],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($staff->id)],
+            'phone_number' => ['nullable', 'string', 'max:20'],
+            'password' => ['nullable', 'string', 'min:6'],
+            'role_id' => ['required', 'exists:roles,id'],
+            'department_id' => ['nullable', 'exists:departments,id'],
+            'work_schedule_id' => ['required', 'exists:work_schedules,id'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        DB::transaction(function () use ($staff, $validated) {
+            $dataToUpdate = [
+                'employee_code' => $validated['employee_code'],
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone_number' => $validated['phone_number'],
+                'role_id' => $validated['role_id'],
+                'department_id' => $validated['department_id'],
+                'is_active' => $validated['is_active'],
+            ];
+
+            if (! empty($validated['password'])) {
+                $dataToUpdate['password'] = Hash::make($validated['password']);
+            }
+
+            $staff->update($dataToUpdate);
+
+            // ពិនិត្យមើលថាតើមានការផ្លាស់ប្តូរកាលវិភាគការងារដែរឬទេ
+            $latestAssignment = $staff->scheduleAssignments()->latest('effective_date')->first();
+            if (! $latestAssignment || $latestAssignment->work_schedule_id != $validated['work_schedule_id']) {
+                UserScheduleAssignment::create([
+                    'user_id' => $staff->id,
+                    'work_schedule_id' => $validated['work_schedule_id'],
+                    'effective_date' => now()->toDateString(),
+                ]);
+            }
+        });
+
+        return redirect()->route('admin.staff.index')->with('success', 'ព័ត៌មានបុគ្គលិកត្រូវបានកែប្រែដោយជោគជ័យ!');
+    }
+
+    // ៦. បិទ ឬបើកដំណើរការគណនី (Toggle Status)
+    public function toggleStatus(User $staff)
+    {
+        // ការពារកុំឱ្យ Admin បិទគណនីខ្លួនឯង
+        if ($staff->id === Auth::id()) {
+            return back()->with('error', 'លោកអ្នកមិនអាចបិទដំណើរការគណនីផ្ទាល់ខ្លួនបានឡើយ!');
+        }
+
+        $staff->update(['is_active' => ! $staff->is_active]);
+        $statusText = $staff->is_active ? 'បើកដំណើរការ' : 'ផ្អាកដំណើរការ';
+
+        return back()->with('success', "គណនីបុគ្គលិកត្រូវបាន {$statusText} រួចរាល់!");
+    }
+}
