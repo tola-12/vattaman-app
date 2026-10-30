@@ -27,6 +27,12 @@
   ],
   "env": {
     "APP_ENV": "production",
+    "DB_CONNECTION": "mysql",
+    "DB_HOST": "gateway01.ap-southeast-1.prod.aws.tidbcloud.com",
+    "DB_PORT": "4000",
+    "DB_DATABASE": "flc_attendance",
+    "DB_USERNAME": "41m28VD3fodkVdc.root",
+    "DB_PASSWORD": "QgDEnM3dUkfBAHJ1",
     "APP_CONFIG_CACHE": "/tmp/config.php",
     "APP_EVENTS_CACHE": "/tmp/events.php",
     "APP_PACKAGES_CACHE": "/tmp/packages.php",
