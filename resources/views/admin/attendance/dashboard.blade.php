@@ -372,6 +372,7 @@
                             <option value="ON_TIME">មកទាន់ពេល (On Time)</option>
                             <option value="LATE">មកយឺត (Late)</option>
                             <option value="INCOMPLETE">មិនពេញលេញ (Incomplete)</option>
+                            <option value="EXCUSED">សុំច្បាប់ (Excused)</option>
                             <option value="ABSENT">អវត្តមាន (Absent)</option>
                         </select>
                     </div>

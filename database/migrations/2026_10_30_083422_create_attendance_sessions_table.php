@@ -16,7 +16,7 @@ return new class extends Migration
             $table->time('check_out_time')->nullable();
             $table->unsignedInteger('late_minutes')->default(0);
             $table->unsignedInteger('early_leave_minutes')->default(0);
-            $table->enum('session_status', ['ON_TIME', 'LATE', 'INCOMPLETE', 'EXCUSED'])->default('ON_TIME');
+            $table->enum('session_status', ['ON_TIME', 'LATE', 'INCOMPLETE', 'EXCUSED', 'ABSENT'])->default('ON_TIME');
             $table->timestamps();
 
             $table->unique(['attendance_record_id', 'session_type']);

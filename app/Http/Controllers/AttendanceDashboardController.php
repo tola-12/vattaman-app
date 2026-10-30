@@ -166,9 +166,9 @@ class AttendanceDashboardController extends Controller
 
                     fputcsv($handle, [
                         $record->attendance_date->format('Y-m-d'),
-                        $record->user->employee_code,
-                        $record->user->name,
-                        $record->user->department?->name ?? 'N/A',
+                        $record->user?->employee_code ?? 'N/A',
+                        $record->user?->name ?? 'N/A',
+                        $record->user?->department?->name ?? 'N/A',
                         $morning?->check_in_time ?? '--:--',
                         $morning?->check_out_time ?? '--:--',
                         $morning?->late_minutes ?? 0,

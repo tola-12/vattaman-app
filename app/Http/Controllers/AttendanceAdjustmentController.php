@@ -23,7 +23,7 @@ class AttendanceAdjustmentController extends Controller
             'check_in_time' => ['nullable', 'date_format:H:i'],
             'check_out_time' => ['nullable', 'date_format:H:i'],
             'late_minutes' => ['nullable', 'integer', 'min:0'],
-            'session_status' => ['required', 'in:ON_TIME,LATE,INCOMPLETE,ABSENT'],
+            'session_status' => ['required', 'in:ON_TIME,LATE,INCOMPLETE,EXCUSED,ABSENT'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ], [
             'reason.required' => 'សូមបញ្ជាក់ពីមូលហេតុនៃការកែសម្រួលវត្តមាន',
@@ -80,9 +80,12 @@ class AttendanceAdjustmentController extends Controller
             $totalLate = $allSessions->sum('late_minutes');
             $hasLate = $allSessions->contains('session_status', 'LATE');
             $hasIncomplete = $allSessions->contains('session_status', 'INCOMPLETE');
+            $allAbsentOrExcused = $allSessions->isNotEmpty() && $allSessions->every(fn ($s) => in_array($s->session_status, ['ABSENT', 'EXCUSED']));
 
             $overallStatus = 'PRESENT';
-            if ($hasLate) {
+            if ($allAbsentOrExcused) {
+                $overallStatus = 'ABSENT';
+            } elseif ($hasLate) {
                 $overallStatus = 'LATE';
             } elseif ($hasIncomplete) {
                 $overallStatus = 'INCOMPLETE';
