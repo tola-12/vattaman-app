@@ -12,6 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Trust all reverse proxies from Vercel/Cloudflare (HTTPS detection & real client IP)
+        $middleware->trustProxies(at: '*');
+
         // ចុះឈ្មោះ Alias សម្រាប់ CheckRole Middleware
         $middleware->alias([
             'role' => CheckRole::class,
