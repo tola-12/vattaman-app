@@ -21,5 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->report(function (Throwable $e) {
+            error_log('*** VERCEL_ERROR_START *** '.get_class($e).': '.$e->getMessage().' at '.$e->getFile().':'.$e->getLine().' *** VERCEL_ERROR_END ***');
+        });
     })->create();

@@ -45,4 +45,9 @@ $app = require_once __DIR__.'/../bootstrap/app.php';
 
 $app->useStoragePath('/tmp/storage');
 
-$app->handleRequest(Request::capture());
+try {
+    $app->handleRequest(Request::capture());
+} catch (Throwable $e) {
+    error_log('*** UNCAUGHT_VERCEL_EXCEPTION *** '.get_class($e).': '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine());
+    throw $e;
+}
