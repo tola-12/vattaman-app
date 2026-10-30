@@ -23,13 +23,13 @@
 
 <body class="bg-slate-50 min-h-screen flex flex-col text-slate-800 antialiased">
     <!-- Navbar -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-xs">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- Left: Logo & Desktop Navigation Links -->
                 <div class="flex items-center space-x-3 lg:space-x-6">
                     <a href="{{ route('admin.dashboard') }}"
-                        class="flex items-center space-x-2.5 text-blue-600 font-bold text-xl group flex-shrink-0">
+                        class="flex items-center space-x-2.5 text-blue-600 font-bold text-xl group flex-shrink-0 transition">
                         <div
                             class="w-9 h-9 bg-blue-600 text-white rounded-xl flex items-center justify-center shadow-md shadow-blue-500/20 group-hover:bg-blue-700 transition">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -38,29 +38,29 @@
                                 </path>
                             </svg>
                         </div>
-                        <span class="tracking-tight hidden sm:inline">FLC Admin</span>
+                        <span class="tracking-tight hidden sm:inline text-slate-900 group-hover:text-blue-600 transition">FLC Admin</span>
                     </a>
 
                     <!-- Single Clean Desktop Navigation -->
-                    <nav class="hidden md:flex items-center space-x-1 lg:space-x-2">
+                    <nav class="hidden md:flex items-center space-x-1 lg:space-x-1.5">
                         <a href="{{ route('admin.attendance.dashboard') }}"
-                            class="px-3 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.attendance.*') || request()->routeIs('admin.dashboard') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                            class="px-3.5 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.attendance.*') || request()->routeIs('admin.dashboard') ? 'bg-blue-50 text-blue-700 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80' }}">
                             វត្តមានបុគ្គលិក
                         </a>
                         <a href="{{ route('admin.staff.index') }}"
-                            class="px-3 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.staff.*') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                            class="px-3.5 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.staff.*') ? 'bg-blue-50 text-blue-700 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80' }}">
                             គ្រប់គ្រងបុគ្គលិក
                         </a>
                         <a href="{{ route('admin.audit-logs.index') }}"
-                            class="px-3 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.audit-logs.*') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                            class="px-3.5 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.audit-logs.*') ? 'bg-blue-50 text-blue-700 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80' }}">
                             កំណត់ត្រាសវនកម្ម
                         </a>
                         <a href="{{ route('admin.settings.index') }}"
-                            class="px-3 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.settings.*') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                            class="px-3.5 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.settings.*') ? 'bg-blue-50 text-blue-700 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80' }}">
                             ការកំណត់ប្រព័ន្ធ
                         </a>
                         <a href="{{ route('admin.qr.kiosk') }}" target="_blank"
-                            class="px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-blue-700 hover:bg-blue-50 transition flex items-center space-x-1"
+                            class="px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-blue-700 hover:bg-blue-50/80 transition flex items-center space-x-1"
                             title="បើកផ្ទាំង QR Kiosk">
                             <span>ផ្ទាំង Kiosk</span>
                             <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -300,17 +300,38 @@
             const iconOpen = document.getElementById('menuIconOpen');
             const iconClose = document.getElementById('menuIconClose');
 
+            function closeMobileMenu() {
+                if (mobileMenu && !mobileMenu.classList.contains('hidden')) {
+                    mobileMenu.classList.add('hidden');
+                    iconOpen?.classList.remove('hidden');
+                    iconClose?.classList.add('hidden');
+                }
+            }
+
             if (toggleBtn && mobileMenu) {
-                toggleBtn.addEventListener('click', function() {
+                toggleBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
                     const isExpanded = !mobileMenu.classList.contains('hidden');
                     if (isExpanded) {
-                        mobileMenu.classList.add('hidden');
-                        iconOpen.classList.remove('hidden');
-                        iconClose.classList.add('hidden');
+                        closeMobileMenu();
                     } else {
                         mobileMenu.classList.remove('hidden');
-                        iconOpen.classList.add('hidden');
-                        iconClose.classList.remove('hidden');
+                        iconOpen?.classList.add('hidden');
+                        iconClose?.classList.remove('hidden');
+                    }
+                });
+
+                // Close on ESC key
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape') {
+                        closeMobileMenu();
+                    }
+                });
+
+                // Close when clicking outside header
+                document.addEventListener('click', function(e) {
+                    if (!mobileMenu.contains(e.target) && !toggleBtn.contains(e.target)) {
+                        closeMobileMenu();
                     }
                 });
             }
