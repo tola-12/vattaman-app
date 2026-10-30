@@ -52,7 +52,7 @@
             <!-- Progress Countdown Bar -->
             <div class="w-full mt-6">
                 <div class="flex justify-between text-xs text-slate-500 mb-1.5 font-medium">
-                    <span>ប្តូរកូដថ្មីដោយស្វ័យប្រវត្តិក្នង</span>
+                    <span>ប្តូរកូដថ្មីដោយស្វ័យប្រវត្តិក្នុង</span>
                     <span id="countdownText" class="font-bold text-blue-600">30s</span>
                 </div>
                 <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
