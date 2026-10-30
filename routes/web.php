@@ -7,6 +7,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\QrAttendanceController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StaffDashboardController;
 use Illuminate\Support\Facades\Route;
 
 // -----------------------------------------------------------------------------
@@ -28,10 +29,8 @@ Route::middleware('auth')->group(function () {
     // 1. Staff Routes (អាចចូលបានទាំង Staff និង Admin ដើម្បីតេស្ត)
     // -------------------------------------------------------------------------
     Route::middleware('role:staff,hr_admin,system_admin')->prefix('staff')->name('staff.')->group(function () {
-        Route::get('/dashboard', function () {
-            return view('staff.dashboard');
-        })->name('dashboard');
-
+        Route::get('/dashboard', [StaffDashboardController::class, 'index'])->name('dashboard');
+        Route::put('/password', [StaffDashboardController::class, 'updatePassword'])->name('password.update');
         Route::post('/scan/verify', [QrAttendanceController::class, 'verifyScan'])->name('scan.verify');
     });
 

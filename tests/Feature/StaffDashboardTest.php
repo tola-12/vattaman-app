@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\AttendanceRecord;
 use App\Models\Department;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class StaffDashboardTest extends TestCase
@@ -108,5 +110,77 @@ class StaffDashboardTest extends TestCase
         $response->assertJson([
             'success' => false,
         ]);
+    }
+
+    public function test_staff_dashboard_shows_monthly_history_and_statistics(): void
+    {
+        $staffRole = Role::where('name', 'staff')->first();
+        $department = Department::first();
+
+        $staff = User::factory()->create([
+            'role_id' => $staffRole->id,
+            'department_id' => $department->id,
+            'is_active' => true,
+        ]);
+
+        AttendanceRecord::create([
+            'user_id' => $staff->id,
+            'attendance_date' => now('Asia/Phnom_Penh')->toDateString(),
+            'overall_status' => 'PRESENT',
+            'total_late_minutes' => 0,
+        ]);
+
+        $response = $this->actingAs($staff)->get(route('staff.dashboard'));
+
+        $response->assertOk();
+        $response->assertSee('ប្រវត្តិប្រចាំខែ');
+        $response->assertSee('ជ្រើសរើសខែមើលវត្តមាន');
+        $response->assertSee('● មកទាន់ពេល');
+    }
+
+    public function test_staff_can_update_password_successfully(): void
+    {
+        $staffRole = Role::where('name', 'staff')->first();
+        $department = Department::first();
+
+        $staff = User::factory()->create([
+            'role_id' => $staffRole->id,
+            'department_id' => $department->id,
+            'password' => Hash::make('oldpassword123'),
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($staff)->put(route('staff.password.update'), [
+            'current_password' => 'oldpassword123',
+            'password' => 'newpassword456',
+            'password_confirmation' => 'newpassword456',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $staff->refresh();
+        $this->assertTrue(Hash::check('newpassword456', $staff->password));
+    }
+
+    public function test_staff_cannot_update_password_with_incorrect_current_password(): void
+    {
+        $staffRole = Role::where('name', 'staff')->first();
+        $department = Department::first();
+
+        $staff = User::factory()->create([
+            'role_id' => $staffRole->id,
+            'department_id' => $department->id,
+            'password' => Hash::make('oldpassword123'),
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($staff)->put(route('staff.password.update'), [
+            'current_password' => 'wrongpassword',
+            'password' => 'newpassword456',
+            'password_confirmation' => 'newpassword456',
+        ]);
+
+        $response->assertSessionHasErrors(['current_password']);
     }
 }
