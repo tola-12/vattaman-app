@@ -10,22 +10,11 @@
                 <h1 class="text-2xl font-bold text-slate-800">ផ្ទាំងតាមដានវត្តមានបុគ្គលិក</h1>
                 <p class="text-sm text-slate-500">តាមដានស្ថានភាពវត្តមានបុគ្គលិក FLC តាមកាលបរិច្ឆេទ</p>
             </div>
-            <div class="flex items-center space-x-2">
-                <a href="{{ route('admin.qr.kiosk') }}" target="_blank"
-                    class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-xl shadow-sm transition flex items-center space-x-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z">
-                        </path>
-                    </svg>
-                    <span>បើកផ្ទាំង Office QR Kiosk</span>
-                </a>
-            </div>
 
-            <div class="flex items-center space-x-2">
+            <div class="flex flex-wrap items-center gap-2.5">
                 <!-- ប៊ូតុងទាញយករបាយការណ៍ -->
-                <button onclick="document.getElementById('exportModal').classList.remove('hidden')"
-                    class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-sm transition flex items-center space-x-2">
+                <button type="button" onclick="document.getElementById('exportModal').classList.remove('hidden')"
+                    class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-xs transition flex items-center space-x-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
@@ -33,8 +22,9 @@
                     <span>ទាញយក Excel / CSV</span>
                 </button>
 
+                <!-- ប៊ូតុងបើក Kiosk -->
                 <a href="{{ route('admin.qr.kiosk') }}" target="_blank"
-                    class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-xl shadow-sm transition flex items-center space-x-2">
+                    class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-xl shadow-xs transition flex items-center space-x-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z">
@@ -189,10 +179,10 @@
                                     @if ($item->morning)
                                         <div class="text-xs font-mono">
                                             <span
-                                                class="text-emerald-700">{{ $item->morning->check_in_time ?? '--:--' }}</span>
-                                            <span class="text-slate-400">→</span>
+                                                class="text-emerald-700 font-medium">{{ $item->morning->check_in_time ? substr($item->morning->check_in_time, 0, 5) : '--:--' }}</span>
+                                            <span class="text-slate-300 mx-1">→</span>
                                             <span
-                                                class="text-slate-700">{{ $item->morning->check_out_time ?? '--:--' }}</span>
+                                                class="text-slate-700 font-medium">{{ $item->morning->check_out_time ? substr($item->morning->check_out_time, 0, 5) : '--:--' }}</span>
                                         </div>
                                         @if ($item->morning->late_minutes > 0)
                                             <span
@@ -209,10 +199,10 @@
                                     @if ($item->afternoon)
                                         <div class="text-xs font-mono">
                                             <span
-                                                class="text-emerald-700">{{ $item->afternoon->check_in_time ?? '--:--' }}</span>
-                                            <span class="text-slate-400">→</span>
+                                                class="text-emerald-700 font-medium">{{ $item->afternoon->check_in_time ? substr($item->afternoon->check_in_time, 0, 5) : '--:--' }}</span>
+                                            <span class="text-slate-300 mx-1">→</span>
                                             <span
-                                                class="text-slate-700">{{ $item->afternoon->check_out_time ?? '--:--' }}</span>
+                                                class="text-slate-700 font-medium">{{ $item->afternoon->check_out_time ? substr($item->afternoon->check_out_time, 0, 5) : '--:--' }}</span>
                                         </div>
                                         @if ($item->afternoon->late_minutes > 0)
                                             <span
@@ -245,6 +235,21 @@
                                             class="px-2.5 py-1 text-xs rounded-full font-medium bg-rose-50 text-rose-700 border border-rose-200">
                                             ⚠ មកយឺត
                                         </span>
+                                    @elseif($item->status === 'INCOMPLETE')
+                                        <span
+                                            class="px-2.5 py-1 text-xs rounded-full font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                            ⚡ មិនពេញលេញ
+                                        </span>
+                                    @elseif($item->status === 'EXCUSED')
+                                        <span
+                                            class="px-2.5 py-1 text-xs rounded-full font-medium bg-sky-50 text-sky-700 border border-sky-200">
+                                            📋 សុំច្បាប់
+                                        </span>
+                                    @elseif($item->status === 'ABSENT')
+                                        <span
+                                            class="px-2.5 py-1 text-xs rounded-full font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                                            ✕ អវត្តមាន
+                                        </span>
                                     @else
                                         <span
                                             class="px-2.5 py-1 text-xs rounded-full font-medium bg-slate-100 text-slate-500 border border-slate-200">
@@ -264,7 +269,7 @@
 
                         @empty
                             <tr>
-                                <td colspan="6" class="p-8 text-center text-slate-400">
+                                <td colspan="7" class="p-8 text-center text-slate-400">
                                     មិនមានទិន្នន័យវត្តមានសម្រាប់កាលបរិច្ឆេទនេះឡើយ។</td>
                             </tr>
                         @endforelse
@@ -430,6 +435,30 @@
         function closeAdjustModal() {
             document.getElementById('adjustModal').classList.add('hidden');
         }
+
+        function closeExportModal() {
+            document.getElementById('exportModal').classList.add('hidden');
+        }
+
+        // Close modals on Escape key or when clicking backdrop
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeAdjustModal();
+                closeExportModal();
+            }
+        });
+
+        document.getElementById('exportModal')?.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeExportModal();
+            }
+        });
+
+        document.getElementById('adjustModal')?.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeAdjustModal();
+            }
+        });
     </script>
 
 @endsection
