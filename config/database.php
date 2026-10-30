@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Str;
-use Pdo\Mysql;
 
 return [
 
@@ -60,7 +59,22 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                PDO::MYSQL_ATTR_SSL_CA => (function () {
+                    $envCa = env('MYSQL_ATTR_SSL_CA');
+                    if (! empty($envCa) && file_exists($envCa)) {
+                        return $envCa;
+                    }
+                    if (file_exists(base_path('config/cacert.pem'))) {
+                        return base_path('config/cacert.pem');
+                    }
+                    foreach (['/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/cert.pem'] as $ca) {
+                        if (file_exists($ca)) {
+                            return $ca;
+                        }
+                    }
+
+                    return null;
+                })(),
             ]) : [],
         ],
 
@@ -80,7 +94,22 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                PDO::MYSQL_ATTR_SSL_CA => (function () {
+                    $envCa = env('MYSQL_ATTR_SSL_CA');
+                    if (! empty($envCa) && file_exists($envCa)) {
+                        return $envCa;
+                    }
+                    if (file_exists(base_path('config/cacert.pem'))) {
+                        return base_path('config/cacert.pem');
+                    }
+                    foreach (['/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/cert.pem'] as $ca) {
+                        if (file_exists($ca)) {
+                            return $ca;
+                        }
+                    }
+
+                    return null;
+                })(),
             ]) : [],
         ],
 
