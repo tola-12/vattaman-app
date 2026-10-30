@@ -49,7 +49,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/attendance/adjust', [AttendanceAdjustmentController::class, 'store'])->name('attendance.adjust');
 
         // Staff CRUD Management
-        Route::resource('staff', StaffController::class)->except(['show', 'destroy']);
+        Route::resource('staff', StaffController::class)->except(['show']);
         Route::patch('staff/{staff}/toggle', [StaffController::class, 'toggleStatus'])->name('staff.toggle');
 
         // Dynamic QR Office Kiosk

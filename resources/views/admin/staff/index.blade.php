@@ -76,14 +76,25 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="p-4 text-right space-x-2">
+                            <td class="p-4 text-right space-x-2 whitespace-nowrap">
                                 <a href="{{ route('admin.staff.edit', $user) }}" class="text-blue-600 hover:text-blue-800 font-medium text-xs">កែសម្រួល</a>
                                 @if($user->id !== auth()->id())
                                     <form action="{{ route('admin.staff.toggle', $user) }}" method="POST" class="inline">
                                         @csrf
                                         @method('PATCH')
-                                        <button type="submit" class="text-xs {{ $user->is_active ? 'text-amber-600 hover:text-amber-800' : 'text-emerald-600 hover:text-emerald-800' }}" onclick="return confirm('តើអ្នកពិតជាចង់ផ្លាស់ប្តូរស្ថានភាពគណនីនេះមែនទេ?')">
+                                        <button type="submit" class="text-xs font-medium {{ $user->is_active ? 'text-amber-600 hover:text-amber-800' : 'text-emerald-600 hover:text-emerald-800' }}" onclick="return confirm('តើអ្នកពិតជាចង់ផ្លាស់ប្តូរស្ថានភាពគណនីនេះមែនទេ?')">
                                             {{ $user->is_active ? 'ផ្អាក' : 'បើក' }}
+                                        </button>
+                                    </form>
+
+                                    <form action="{{ route('admin.staff.destroy', $user) }}" method="POST" class="inline delete-staff-form"
+                                        data-name="{{ $user->name }}"
+                                        data-has-records="{{ $user->attendance_records_count > 0 ? 'true' : 'false' }}"
+                                        data-records-count="{{ $user->attendance_records_count }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-xs font-medium text-rose-600 hover:text-rose-800 transition" title="លុបបុគ្គលិក">
+                                            លុប
                                         </button>
                                     </form>
                                 @endif
@@ -102,4 +113,27 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.delete-staff-form').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                const name = this.dataset.name || 'បុគ្គលិក';
+                const hasRecords = this.dataset.hasRecords === 'true';
+                const count = this.dataset.recordsCount || 0;
+
+                let confirmMsg = `តើអ្នកពិតជាចង់លុបគណនីបុគ្គលិក [${name}] នេះមែនទេ? សកម្មភាពនេះមិនអាចត្រឡប់វិញបានឡើយ។`;
+                if (hasRecords) {
+                    confirmMsg = `បុគ្គលិក [${name}] មានប្រវត្តិវត្តមានចំនួន ${count} ថ្ងៃក្នុងប្រព័ន្ធ។\n\nប្រព័ន្ធនឹងទប់ស្កាត់ការលុបនេះ ដើម្បីការពារប្រវត្តិទិន្នន័យ។ តើអ្នកចង់បន្តដើម្បីមើលការណែនាំផ្អាកដំណើរការ (Suspend) ដែរឬទេ?`;
+                }
+
+                if (!confirm(confirmMsg)) {
+                    e.preventDefault();
+                }
+            });
+        });
+    });
+</script>
+@endpush
 @endsection

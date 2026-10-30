@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\AttendanceAdjustment;
+use App\Models\AttendanceRecord;
 use App\Models\Department;
 use App\Models\Role;
 use App\Models\SystemSetting;
@@ -116,5 +118,82 @@ class AdminFeaturesTest extends TestCase
 
         $this->assertEquals('60', SystemSetting::get('qr.rotation_seconds'));
         $this->assertEquals('30', SystemSetting::get('late.threshold_minutes'));
+    }
+
+    public function test_admin_cannot_delete_self(): void
+    {
+        $response = $this->actingAs($this->admin)->delete(route('admin.staff.destroy', $this->admin));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('users', ['id' => $this->admin->id]);
+    }
+
+    public function test_admin_cannot_delete_staff_with_attendance_records(): void
+    {
+        AttendanceRecord::create([
+            'user_id' => $this->staff->id,
+            'attendance_date' => now()->toDateString(),
+            'overall_status' => 'PRESENT',
+            'total_late_minutes' => 0,
+        ]);
+
+        $response = $this->actingAs($this->admin)->delete(route('admin.staff.destroy', $this->staff));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('users', ['id' => $this->staff->id]);
+    }
+
+    public function test_admin_can_delete_staff_without_attendance_records(): void
+    {
+        $newStaff = User::factory()->create([
+            'role_id' => Role::where('name', 'staff')->first()->id,
+            'department_id' => Department::first()->id,
+            'employee_code' => 'FLC-DEL-001',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($this->admin)->delete(route('admin.staff.destroy', $newStaff));
+
+        $response->assertRedirect(route('admin.staff.index'));
+        $response->assertSessionHas('success');
+        $this->assertDatabaseMissing('users', ['id' => $newStaff->id]);
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $this->admin->id,
+            'action' => 'USER_DELETED',
+            'entity_id' => $newStaff->id,
+        ]);
+    }
+
+    public function test_admin_cannot_delete_user_who_made_attendance_adjustments(): void
+    {
+        $adjuster = User::factory()->create([
+            'role_id' => Role::where('name', 'hr_admin')->first()->id,
+            'department_id' => Department::first()->id,
+            'employee_code' => 'FLC-HR-DEL',
+            'is_active' => true,
+        ]);
+
+        $record = AttendanceRecord::create([
+            'user_id' => $this->staff->id,
+            'attendance_date' => now()->toDateString(),
+            'overall_status' => 'PRESENT',
+            'total_late_minutes' => 0,
+        ]);
+
+        AttendanceAdjustment::create([
+            'attendance_record_id' => $record->id,
+            'adjusted_by_user_id' => $adjuster->id,
+            'before_values' => ['session_status' => 'LATE'],
+            'after_values' => ['session_status' => 'ON_TIME'],
+            'reason' => 'តេស្តប្រព័ន្ធ',
+        ]);
+
+        $response = $this->actingAs($this->admin)->delete(route('admin.staff.destroy', $adjuster));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('users', ['id' => $adjuster->id]);
     }
 }

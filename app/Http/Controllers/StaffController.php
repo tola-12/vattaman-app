@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AttendanceAdjustment;
+use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\Role;
 use App\Models\User;
@@ -22,6 +24,7 @@ class StaffController extends Controller
         $departmentId = $request->input('department_id');
 
         $users = User::with(['role', 'department'])
+            ->withCount('attendanceRecords')
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -165,5 +168,53 @@ class StaffController extends Controller
         $statusText = $staff->is_active ? 'បើកដំណើរការ' : 'ផ្អាកដំណើរការ';
 
         return back()->with('success', "គណនីបុគ្គលិកត្រូវបាន {$statusText} រួចរាល់!");
+    }
+
+    // ៧. លុបគណនីបុគ្គលិក (Smart Delete)
+    public function destroy(Request $request, User $staff)
+    {
+        // ការពារកុំឱ្យ Admin លុបគណនីខ្លួនឯង
+        if ($staff->id === Auth::id()) {
+            return back()->with('error', 'លោកអ្នកមិនអាចលុបគណនីផ្ទាល់ខ្លួនបានឡើយ!');
+        }
+
+        // ការពារកុំឱ្យលុប System Admin ផ្សេងទៀត ប្រសិនបើអ្នកធ្វើសកម្មភាពមិនមែនជា System Admin
+        if ($staff->isSystemAdmin() && ! Auth::user()->isSystemAdmin()) {
+            return back()->with('error', 'លោកអ្នកមិនមានសិទ្ធិលុបគណនី System Admin ឡើយ!');
+        }
+
+        // ពិនិត្យមើលថាតើបុគ្គលិកនេះមានប្រវត្តិវត្តមានដែរឬទេ
+        $attendanceCount = $staff->attendanceRecords()->count();
+        if ($attendanceCount > 0) {
+            return back()->with('error', "មិនអាចលុបគណនីបុគ្គលិក [{$staff->name}] បានទេ ព្រោះមានទិន្នន័យវត្តមានចំនួន {$attendanceCount} ថ្ងៃក្នុងប្រព័ន្ធ។ សូមប្រើប៊ូតុង «ផ្អាក» (Suspend) ជំនួសវិញ ដើម្បីរក្សាទុកប្រវត្តិទិន្នន័យ!");
+        }
+
+        // ពិនិត្យមើលថាតើគណនីនេះធ្លាប់បានកែសម្រួលវត្តមាន (Attendance Adjustment) ដល់បុគ្គលិកផ្សេងទៀតដែរឬទេ
+        if (AttendanceAdjustment::where('adjusted_by_user_id', $staff->id)->exists()) {
+            return back()->with('error', "មិនអាចលុបគណនី [{$staff->name}] បានទេ ព្រោះគណនីនេះធ្លាប់បានកែសម្រួលវត្តមាន (Attendance Adjustment) ក្នុងប្រព័ន្ធ។ សូមប្រើប៊ូតុង «ផ្អាក» (Suspend) ជំនួសវិញ!");
+        }
+
+        DB::transaction(function () use ($staff, $request) {
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'action' => 'USER_DELETED',
+                'entity_type' => User::class,
+                'entity_id' => $staff->id,
+                'old_values' => [
+                    'employee_code' => $staff->employee_code,
+                    'name' => $staff->name,
+                    'email' => $staff->email,
+                    'role' => $staff->role?->name,
+                    'department' => $staff->department?->name,
+                ],
+                'new_values' => null,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+
+            $staff->delete();
+        });
+
+        return redirect()->route('admin.staff.index')->with('success', "បានលុបគណនីបុគ្គលិក [{$staff->name}] ដោយជោគជ័យ!");
     }
 }
