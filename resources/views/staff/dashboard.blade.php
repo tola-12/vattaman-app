@@ -135,17 +135,26 @@
         <!-- Segmented Tab Navigation -->
         <div class="bg-slate-200/80 p-1 rounded-2xl flex items-center space-x-1 shadow-inner text-xs">
             <button type="button" id="tabBtnScan" onclick="switchTab('scan')"
-                class="flex-1 py-2 text-center font-semibold rounded-xl transition bg-white text-blue-600 shadow-xs flex items-center justify-center space-x-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                class="flex-1 py-2 text-center font-semibold rounded-xl transition bg-white text-blue-600 shadow-xs flex items-center justify-center space-x-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z">
                     </path>
                 </svg>
                 <span>ស្កេន & ថ្ងៃនេះ</span>
             </button>
+            <button type="button" id="tabBtnLeave" onclick="switchTab('leave')"
+                class="flex-1 py-2 text-center font-medium rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center space-x-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
+                    </path>
+                </svg>
+                <span>សុំច្បាប់</span>
+            </button>
             <button type="button" id="tabBtnHistory" onclick="switchTab('history')"
-                class="flex-1 py-2 text-center font-medium rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center space-x-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                class="flex-1 py-2 text-center font-medium rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center space-x-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
                     </path>
@@ -287,7 +296,141 @@
             </div>
         </div>
 
-        <!-- TAB 2: Monthly Attendance History & Statistics -->
+        <!-- TAB 2: Leave Request Submission & History -->
+        <div id="tabContentLeave" class="hidden space-y-4">
+            <!-- Leave Request Form Card -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                <div class="flex items-center space-x-2.5 pb-3 border-b border-slate-100">
+                    <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800">ដាក់ពាក្យសុំច្បាប់ឈប់សម្រាក</h2>
+                        <p class="text-[11px] text-slate-400">ផ្ញើសំណើទៅកាន់ HR/Admin ដើម្បីពិនិត្យ</p>
+                    </div>
+                </div>
+
+                <form action="{{ route('staff.leave.store') }}" method="POST" class="space-y-3.5 text-xs">
+                    @csrf
+
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">ប្រភេទច្បាប់សម្រាក *</label>
+                        <select name="leave_type" required
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50">
+                            <option value="SICK">ច្បាប់ឈឺ (Sick Leave)</option>
+                            <option value="ANNUAL">ច្បាប់ប្រចាំឆ្នាំ (Annual Leave)</option>
+                            <option value="PERSONAL" selected>ធុរៈផ្ទាល់ខ្លួន (Personal Leave)</option>
+                            <option value="OTHER">ផ្សេងៗ (Other)</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block font-medium text-slate-700 mb-1">ចាប់ពីថ្ងៃ *</label>
+                            <input type="date" name="start_date" required value="{{ now('Asia/Phnom_Penh')->toDateString() }}"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50">
+                        </div>
+                        <div>
+                            <label class="block font-medium text-slate-700 mb-1">ដល់ថ្ងៃ *</label>
+                            <input type="date" name="end_date" required value="{{ now('Asia/Phnom_Penh')->toDateString() }}"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">វេនសម្រាក *</label>
+                        <select name="session_type" required
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50">
+                            <option value="FULL_DAY" selected>ពេញមួយថ្ងៃ (Full Day)</option>
+                            <option value="MORNING">តែវេនព្រឹក (08:00 - 12:00)</option>
+                            <option value="AFTERNOON">តែវេនរសៀល (14:00 - 18:00)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">មូលហេតុនៃការសុំច្បាប់ *</label>
+                        <textarea name="reason" required rows="2.5" placeholder="សូមបញ្ជាក់មូលហេតុលម្អិត..."
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50"></textarea>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-xl shadow-md shadow-blue-500/20 transition flex items-center justify-center space-x-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                        <span>ផ្ញើសំណើសុំច្បាប់</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- My Leave Requests History Card -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <h2 class="text-xs font-bold text-slate-800">ប្រវត្តិពាក្យសុំច្បាប់របស់ខ្ញុំ</h2>
+                    <span class="text-[11px] text-slate-400">សរុប {{ $myLeaveRequests->count() }} សំណើ</span>
+                </div>
+
+                @forelse($myLeaveRequests as $leave)
+                    <div class="p-3 bg-slate-50/80 rounded-2xl border border-slate-100 space-y-1.5 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-800">
+                                {{ $leave->start_date->format('d/m/Y') }}
+                                @if($leave->start_date->toDateString() !== $leave->end_date->toDateString())
+                                    - {{ $leave->end_date->format('d/m/Y') }}
+                                @endif
+                            </span>
+
+                            @if($leave->status === 'PENDING')
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                    ● រង់ចាំអនុម័ត
+                                </span>
+                            @elseif($leave->status === 'APPROVED')
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    ● បានអនុម័ត
+                                </span>
+                            @else
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                    ● បានបដិសេធ
+                                </span>
+                            @endif
+                        </div>
+
+                        <div class="text-[11px] text-slate-500 flex justify-between items-center">
+                            <span>{{ $leave->leave_type_khmer }} • {{ $leave->session_type_khmer }}</span>
+                            @if($leave->isPending())
+                                <form action="{{ route('staff.leave.cancel', $leave) }}" method="POST" class="inline"
+                                    onsubmit="return confirm('តើអ្នកពិតជាចង់លុបចោលសំណើសុំច្បាប់នេះមែនទេ?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-rose-600 hover:text-rose-800 text-[11px] font-medium transition">
+                                        បោះបង់
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+
+                        <p class="text-[11px] text-slate-600 bg-white p-2 rounded-xl border border-slate-100">
+                            {{ $leave->reason }}
+                        </p>
+
+                        @if($leave->action_reason)
+                            <p class="text-[10px] text-slate-400">
+                                HR៖ {{ $leave->action_reason }}
+                            </p>
+                        @endif
+                    </div>
+                @empty
+                    <div class="py-6 text-center text-slate-400 text-xs">
+                        <p>មិនទាន់មានប្រវត្តិសុំច្បាប់នៅឡើយទេ។</p>
+                    </div>
+                @endforelse
+            </div>
+        </div>
+
+        <!-- TAB 3: Monthly Attendance History & Statistics -->
         <div id="tabContentHistory" class="hidden space-y-4">
             <!-- Month Selector Filter -->
             <div class="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between">
@@ -634,30 +777,46 @@
             });
         }
 
-        // Tab Switching Logic
+        // Tab Switching Logic (Scan, Leave, History)
         function switchTab(tab) {
             const scanContent = document.getElementById('tabContentScan');
+            const leaveContent = document.getElementById('tabContentLeave');
             const histContent = document.getElementById('tabContentHistory');
+
             const scanBtn = document.getElementById('tabBtnScan');
+            const leaveBtn = document.getElementById('tabBtnLeave');
             const histBtn = document.getElementById('tabBtnHistory');
 
-            if (!scanContent || !histContent) return;
+            const activeClass = "flex-1 py-2 text-center font-semibold rounded-xl transition bg-white text-blue-600 shadow-xs flex items-center justify-center space-x-1";
+            const inactiveClass = "flex-1 py-2 text-center font-medium rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center space-x-1";
 
-            if (tab === 'scan') {
-                scanContent.classList.remove('hidden');
-                histContent.classList.add('hidden');
-                scanBtn.className = "flex-1 py-2 text-center font-semibold rounded-xl transition bg-white text-blue-600 shadow-xs flex items-center justify-center space-x-1.5";
-                histBtn.className = "flex-1 py-2 text-center font-medium rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center space-x-1.5";
+            // Hide all tab contents
+            scanContent?.classList.add('hidden');
+            leaveContent?.classList.add('hidden');
+            histContent?.classList.add('hidden');
+
+            // Reset tab button states
+            if (scanBtn) scanBtn.className = inactiveClass;
+            if (leaveBtn) leaveBtn.className = inactiveClass;
+            if (histBtn) histBtn.className = inactiveClass;
+
+            if (tab === 'leave') {
+                leaveContent?.classList.remove('hidden');
+                if (leaveBtn) leaveBtn.className = activeClass;
+            } else if (tab === 'history') {
+                histContent?.classList.remove('hidden');
+                if (histBtn) histBtn.className = activeClass;
             } else {
-                scanContent.classList.add('hidden');
-                histContent.classList.remove('hidden');
-                scanBtn.className = "flex-1 py-2 text-center font-medium rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center space-x-1.5";
-                histBtn.className = "flex-1 py-2 text-center font-semibold rounded-xl transition bg-white text-blue-600 shadow-xs flex items-center justify-center space-x-1.5";
+                scanContent?.classList.remove('hidden');
+                if (scanBtn) scanBtn.className = activeClass;
             }
         }
 
-        // Auto activate history tab if ?month= parameter is present
-        if (window.location.search.includes('month=')) {
+        // Auto activate tab from URL parameters or session
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('tab') === 'leave' || '{{ $activeTab ?? "" }}' === 'leave') {
+            switchTab('leave');
+        } else if (urlParams.has('month') || urlParams.get('tab') === 'history') {
             switchTab('history');
         }
 

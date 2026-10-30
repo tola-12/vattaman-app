@@ -52,7 +52,16 @@ class StaffDashboardController extends Controller
             ->orderBy('attendance_date', 'desc')
             ->get();
 
-        return view('staff.dashboard', compact('todayRecord', 'stats', 'historyRecords', 'selectedMonth'));
+        // ប្រវត្តិនៃការសុំច្បាប់របស់បុគ្គលិកផ្ទាល់
+        $myLeaveRequests = $user->leaveRequests()
+            ->with('actionBy')
+            ->latest()
+            ->take(20)
+            ->get();
+
+        $activeTab = $request->input('tab', 'scan');
+
+        return view('staff.dashboard', compact('todayRecord', 'stats', 'historyRecords', 'selectedMonth', 'myLeaveRequests', 'activeTab'));
     }
 
     /**

@@ -56,6 +56,11 @@ class User extends Authenticatable
         return $this->hasMany(AttendanceRecord::class);
     }
 
+    public function leaveRequests(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class);
+    }
+
     // Helper functions សម្រាប់ពិនិត្យ Role ងាយស្រួលក្នុង Blade និង Policy
     public function isSystemAdmin(): bool
     {

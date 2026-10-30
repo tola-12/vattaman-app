@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('work_schedule_id')->nullable()->constrained('work_schedules')->nullOnDelete();
             $table->date('attendance_date');
-            $table->enum('overall_status', ['PRESENT', 'LATE', 'INCOMPLETE', 'ABSENT', 'ADJUSTED'])->default('PRESENT');
+            $table->enum('overall_status', ['PRESENT', 'LATE', 'INCOMPLETE', 'ABSENT', 'ADJUSTED', 'EXCUSED'])->default('PRESENT');
             $table->unsignedInteger('total_late_minutes')->default(0);
             $table->timestamps();
 

@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\AdminLeaveController;
 use App\Http\Controllers\AttendanceAdjustmentController;
 use App\Http\Controllers\AttendanceDashboardController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\QrAttendanceController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StaffController;
@@ -32,6 +34,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [StaffDashboardController::class, 'index'])->name('dashboard');
         Route::put('/password', [StaffDashboardController::class, 'updatePassword'])->name('password.update');
         Route::post('/scan/verify', [QrAttendanceController::class, 'verifyScan'])->name('scan.verify');
+
+        // Leave Requests
+        Route::post('/leave-requests', [LeaveRequestController::class, 'store'])->name('leave.store');
+        Route::delete('/leave-requests/{leaveRequest}', [LeaveRequestController::class, 'cancel'])->name('leave.cancel');
     });
 
     // -------------------------------------------------------------------------
@@ -46,6 +52,11 @@ Route::middleware('auth')->group(function () {
         // Attendance Actions: Export CSV & Manual Adjustment
         Route::get('/attendance/export', [AttendanceDashboardController::class, 'exportCsv'])->name('attendance.export');
         Route::post('/attendance/adjust', [AttendanceAdjustmentController::class, 'store'])->name('attendance.adjust');
+
+        // Leave Management (ពិនិត្យ & អនុម័តច្បាប់ឈប់សម្រាក)
+        Route::get('/leaves', [AdminLeaveController::class, 'index'])->name('leaves.index');
+        Route::patch('/leaves/{leaveRequest}/approve', [AdminLeaveController::class, 'approve'])->name('leaves.approve');
+        Route::patch('/leaves/{leaveRequest}/reject', [AdminLeaveController::class, 'reject'])->name('leaves.reject');
 
         // Staff CRUD Management
         Route::resource('staff', StaffController::class)->except(['show']);

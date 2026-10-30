@@ -47,6 +47,10 @@
                             class="px-3.5 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.attendance.*') || request()->routeIs('admin.dashboard') ? 'bg-blue-50 text-blue-700 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80' }}">
                             វត្តមានបុគ្គលិក
                         </a>
+                        <a href="{{ route('admin.leaves.index') }}"
+                            class="px-3.5 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.leaves.*') ? 'bg-blue-50 text-blue-700 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80' }}">
+                            ច្បាប់សម្រាក
+                        </a>
                         <a href="{{ route('admin.staff.index') }}"
                             class="px-3.5 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.staff.*') ? 'bg-blue-50 text-blue-700 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80' }}">
                             គ្រប់គ្រងបុគ្គលិក
@@ -141,6 +145,10 @@
             <a href="{{ route('admin.attendance.dashboard') }}"
                 class="block px-3 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.attendance.*') || request()->routeIs('admin.dashboard') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">
                 វត្តមានបុគ្គលិក
+            </a>
+            <a href="{{ route('admin.leaves.index') }}"
+                class="block px-3 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.leaves.*') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">
+                ច្បាប់សម្រាក (Leaves)
             </a>
             <a href="{{ route('admin.staff.index') }}"
                 class="block px-3 py-2 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.staff.*') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">
