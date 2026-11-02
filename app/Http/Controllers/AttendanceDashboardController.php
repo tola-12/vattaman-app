@@ -57,12 +57,21 @@ class AttendanceDashboardController extends Controller
             $totalLate = $record ? $record->total_late_minutes : 0;
 
             if ($record) {
-                $presentCount++;
-                if ($totalLate > 0 || $record->overall_status === 'LATE') {
+                if ($record->overall_status === 'EXCUSED') {
+                    $status = 'EXCUSED';
+                } elseif ($record->overall_status === 'ABSENT') {
+                    $status = 'ABSENT';
+                    $incompleteOrAbsentCount++;
+                } elseif ($record->overall_status === 'INCOMPLETE') {
+                    $status = 'INCOMPLETE';
+                    $presentCount++;
+                } elseif ($record->overall_status === 'LATE' || $totalLate > 0) {
                     $status = 'LATE';
+                    $presentCount++;
                     $lateCount++;
                 } else {
                     $status = 'ON_TIME';
+                    $presentCount++;
                     $onTimeCount++;
                 }
             } else {
@@ -161,6 +170,9 @@ class AttendanceDashboardController extends Controller
                         'PRESENT' => 'មកទាន់ពេល',
                         'LATE' => 'មកយឺត',
                         'INCOMPLETE' => 'មិនពេញលេញ',
+                        'EXCUSED' => 'មានច្បាប់',
+                        'ABSENT' => 'អវត្តមាន',
+                        'ADJUSTED' => 'បានកែសម្រួល',
                         default => $record->overall_status,
                     };
 

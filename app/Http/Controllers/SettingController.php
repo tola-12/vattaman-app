@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\SystemSetting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class SettingController extends Controller
 {
@@ -51,6 +53,22 @@ class SettingController extends Controller
             ['key' => 'scan.cooldown_minutes'],
             ['value' => (string) $validated['scan_cooldown_minutes'], 'description' => 'រយៈពេលរង់ចាំរវាងការស្កេនជាប់គ្នា (នាទី)']
         );
+
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'action' => 'SETTINGS_UPDATED',
+            'entity_type' => SystemSetting::class,
+            'entity_id' => null,
+            'old_values' => null,
+            'new_values' => [
+                'qr_rotation_seconds' => $rotationSeconds,
+                'late_threshold_minutes' => $validated['late_threshold_minutes'],
+                'late_mode' => $validated['late_mode'],
+                'scan_cooldown_minutes' => $validated['scan_cooldown_minutes'],
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
 
         return back()->with('success', 'ការកំណត់ប្រព័ន្ធត្រូវបានរក្សាទុកដោយជោគជ័យ!');
     }
