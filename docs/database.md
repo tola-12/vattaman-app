@@ -227,3 +227,4 @@ erDiagram
 2. **Soft Deactivation ជំនួសការលុប**:
    - នៅក្នុង `StaffController`, ប្រសិនបើ User មានទិន្នន័យវត្តមាន ប្រព័ន្ធនឹងបដិសេធការលុបជាលក្ខណៈ Physical Delete ហើយណែនាំឱ្យចុចប៊ូតុង **Deactivate (is_active = false)** ជំនួសវិញ។
    - វិធីនេះជួយឱ្យរបាយការណ៍ចាស់ៗនៅតែរក្សាភាពត្រឹមត្រូវ ១០០% ស្របតាមច្បាប់ការងារ និងស្តង់ដារសវនកម្ម (Audit trail compliance)។
+

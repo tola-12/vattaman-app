@@ -151,3 +151,4 @@ DB::transaction(function () use ($user) {
    - កំណត់ `$middleware->trustProxies(at: '*')` នៅក្នុង `bootstrap/app.php` ដើម្បីគាំទ្រ HTTPS និង Forwarded Headers នៅលើ Cloud (Vercel, Cloudflare, Load Balancer) ការពារបញ្ហាបាត់បង់ Session Cookies។
 3. **Smart Delete Safeguard**:
    - មិនអនុញ្ញាតឱ្យលុប User ណាដែលមានទិន្នន័យវត្តមាន (`AttendanceRecord`) រួចហើយនោះទេ ដោយតម្រូវឱ្យប្តូរទៅជា `Inactive` ជំនួសវិញ ដើម្បីរក្សាភាពត្រឹមត្រូវនៃរបាយការណ៍សវនកម្មប្រចាំខែ/ឆ្នាំ។
+

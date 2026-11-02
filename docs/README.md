@@ -66,3 +66,4 @@ php artisan serve
 
 ចូលទៅកាន់ Browser: **[http://localhost:8000](http://localhost:8000)**  
 គណនី Admin លំនាំដើម: `admin@flc.org.kh` / `password123`
+

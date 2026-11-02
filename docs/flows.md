@@ -137,3 +137,4 @@ flowchart LR
     Cron2["🌙 វេលាម៉ោង 00:00 ពាក់កណ្តាលអធ្រាត្រ<br/>(Asia/Phnom_Penh)"] --> Cmd2["qr:cleanup --days=1<br/>(CleanupExpiredQrTokens)"]
     Cmd2 --> Process2["លុប Dynamic QR Tokens ចាស់ៗ<br/>ដែលផុតកំណត់លើសពី 1 ថ្ងៃចេញពី DB<br/>ដើម្បីរក្សាទំហំ Database ឱ្យនៅតូច និងលឿន"]
 ```
+

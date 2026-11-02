@@ -176,3 +176,4 @@ Laravel Scheduler នឹងដំណើរការស្វ័យប្រវ�
 ### ៣. បញ្ហា: Login ជាប់ហើយ ប៉ុន្តែមិនបញ្ជូនទៅ Dashboard (ជាប់នៅ Login ដដែល)
 - **មូលហេតុ**: បញ្ហា Session Cookie មិនត្រូវបាន Save ដោយសារ HTTPS / Proxy Mismatch។
 - **ដំណោះស្រាយ**: កំណត់ `$middleware->trustProxies(at: '*')` ក្នុង `bootstrap/app.php` និងកំណត់ `SESSION_DRIVER=database`។
+

@@ -61,3 +61,4 @@
 | Method | URI | Route Name | Controller Action | Middleware |
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/logout` | `logout` | `AuthController@logout` | `auth` |
+
