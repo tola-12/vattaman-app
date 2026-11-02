@@ -196,4 +196,72 @@ class AttendanceDashboardController extends Controller
             fclose($handle);
         }, 200, $headers);
     }
+
+    /**
+     * បង្ហាញទំព័ររបាយការណ៍វត្តមានប្រចាំខែទម្រង់ A4 សម្រាប់ Print / PDF
+     */
+    public function printMonthlyTimesheet(Request $request)
+    {
+        $now = Carbon::now('Asia/Phnom_Penh');
+        $selectedMonth = $request->input('month', $now->format('Y-m'));
+
+        if (! preg_match('/^\d{4}-\d{2}$/', $selectedMonth)) {
+            $selectedMonth = $now->format('Y-m');
+        }
+
+        [$year, $month] = explode('-', $selectedMonth);
+        $departmentId = $request->input('department_id');
+
+        $staffQuery = User::where('is_active', true)
+            ->whereHas('role', fn ($q) => $q->where('name', 'staff'))
+            ->with(['department', 'attendanceRecords' => function ($q) use ($year, $month) {
+                $q->whereYear('attendance_date', $year)
+                    ->whereMonth('attendance_date', $month);
+            }]);
+
+        if ($departmentId) {
+            $staffQuery->where('department_id', $departmentId);
+        }
+
+        $staffMembers = $staffQuery->orderBy('name', 'asc')->get();
+
+        $timesheetData = $staffMembers->map(function ($staff) {
+            $records = $staff->attendanceRecords;
+
+            $onTimeDays = $records->where('overall_status', 'PRESENT')->count();
+            $lateDays = $records->where('overall_status', 'LATE')->count();
+            $excusedDays = $records->where('overall_status', 'EXCUSED')->count();
+            $absentDays = $records->where('overall_status', 'ABSENT')->count();
+            $totalLateMinutes = (int) $records->sum('total_late_minutes');
+            $totalRecorded = $records->count();
+
+            $attendanceRate = $totalRecorded > 0
+                ? (int) round((($onTimeDays + $lateDays) / $totalRecorded) * 100)
+                : 0;
+
+            return (object) [
+                'staff' => $staff,
+                'on_time_days' => $onTimeDays,
+                'late_days' => $lateDays,
+                'total_late_minutes' => $totalLateMinutes,
+                'excused_days' => $excusedDays,
+                'absent_days' => $absentDays,
+                'total_recorded' => $totalRecorded,
+                'rate' => $attendanceRate,
+            ];
+        });
+
+        $departments = Department::orderBy('name', 'asc')->get();
+        $selectedDepartment = $departmentId ? Department::find($departmentId) : null;
+        $monthCarbon = Carbon::parse($selectedMonth.'-01');
+
+        return view('admin.attendance.print', compact(
+            'timesheetData',
+            'departments',
+            'selectedDepartment',
+            'selectedMonth',
+            'monthCarbon',
+            'departmentId'
+        ));
+    }
 }

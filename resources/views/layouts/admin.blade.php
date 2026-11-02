@@ -262,26 +262,38 @@
             @auth
                 <!-- Admin User Details & Logout -->
                 <div class="flex items-center justify-between pt-1">
-                    <div class="flex items-center space-x-2.5 truncate">
-                        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-xs shadow-xs flex-shrink-0">
+                    <button type="button" onclick="openAdminProfileModal()"
+                        class="flex items-center space-x-2.5 truncate text-left group hover:opacity-80 transition"
+                        title="មើលព័ត៌មានគណនី & ប្តូរលេខសម្ងាត់">
+                        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-xs shadow-xs flex-shrink-0 group-hover:scale-105 transition">
                             {{ mb_substr(auth()->user()->name, 0, 1) }}
                         </div>
                         <div class="truncate">
-                            <p class="text-xs font-bold text-slate-800 truncate">{{ auth()->user()->name }}</p>
+                            <p class="text-xs font-bold text-slate-800 truncate group-hover:text-blue-600 transition">{{ auth()->user()->name }}</p>
                             <p class="text-[10px] text-blue-600 font-semibold truncate">{{ auth()->user()->role?->display_name ?? 'Admin' }}</p>
                         </div>
-                    </div>
+                    </button>
 
-                    <form action="{{ route('logout') }}" method="POST" class="inline">
-                        @csrf
-                        <button type="submit"
-                            class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition"
-                            title="ចាកចេញពីប្រព័ន្ធ">
+                    <div class="flex items-center space-x-1">
+                        <button type="button" onclick="openAdminProfileModal()"
+                            class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition"
+                            title="ព័ត៌មានគណនី & ប្តូរលេខសម្ងាត់">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
                             </svg>
                         </button>
-                    </form>
+
+                        <form action="{{ route('logout') }}" method="POST" class="inline">
+                            @csrf
+                            <button type="submit"
+                                class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition"
+                                title="ចាកចេញពីប្រព័ន្ធ">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             @endauth
 
@@ -342,6 +354,15 @@
                         </svg>
                     </a>
 
+                    <!-- Admin Profile Quick Button -->
+                    <button type="button" onclick="openAdminProfileModal()"
+                        class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+                        title="ព័ត៌មានគណនី & ប្តូរលេខសម្ងាត់">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+                        </svg>
+                    </button>
+
                 </div>
 
             </div>
@@ -397,8 +418,85 @@
 
     </div>
 
+    <!-- Admin Profile & Change Password Modal -->
+    @auth
+    <div id="adminProfileModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <div class="flex items-center space-x-2">
+                    <span class="text-lg">🔐</span>
+                    <h3 class="font-bold text-slate-900 text-base">ព័ត៌មានគណនី & ប្តូរលេខសម្ងាត់</h3>
+                </div>
+                <button type="button" onclick="closeAdminProfileModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold p-1">&times;</button>
+            </div>
+
+            <!-- Profile Overview Card -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center space-x-3">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-base shadow-xs flex-shrink-0">
+                    {{ mb_substr(auth()->user()->name, 0, 1) }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-900 text-sm truncate">{{ auth()->user()->name }}</h4>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-700">
+                            {{ auth()->user()->role?->display_name ?? 'Admin' }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 truncate">{{ auth()->user()->email }}</p>
+                    <p class="text-[10px] text-slate-400 font-mono mt-0.5">កូដ៖ {{ auth()->user()->employee_code }} • {{ auth()->user()->department?->name ?? 'រដ្ឋបាលកណ្តាល' }}</p>
+                </div>
+            </div>
+
+            <!-- Password Change Form -->
+            <form method="POST" action="{{ route('admin.profile.password') }}" class="space-y-3.5">
+                @csrf
+                @method('PUT')
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ពាក្យសម្ងាត់បច្ចុប្បន្ន <span class="text-rose-500">*</span></label>
+                    <input type="password" name="current_password" required placeholder="••••••••"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 bg-slate-50 focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ពាក្យសម្ងាត់ថ្មី (យ៉ាងតិច ៦ ខ្ទង់) <span class="text-rose-500">*</span></label>
+                    <input type="password" name="password" required minlength="6" placeholder="••••••••"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 bg-slate-50 focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">បញ្ជាក់ពាក្យសម្ងាត់ថ្មី <span class="text-rose-500">*</span></label>
+                    <input type="password" name="password_confirmation" required minlength="6" placeholder="••••••••"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 bg-slate-50 focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeAdminProfileModal()"
+                        class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition">
+                        បោះបង់
+                    </button>
+                    <button type="submit"
+                        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20 transition">
+                        ផ្លាស់ប្តូរលេខសម្ងាត់
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endauth
+
     <!-- Live Cambodia Clock Script & Sidebar Drawer Script -->
     <script>
+        function openAdminProfileModal() {
+            const modal = document.getElementById('adminProfileModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+        function closeAdminProfileModal() {
+            const modal = document.getElementById('adminProfileModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
             const openBtn = document.getElementById('sidebarOpenBtn');
             const closeBtn = document.getElementById('sidebarCloseBtn');

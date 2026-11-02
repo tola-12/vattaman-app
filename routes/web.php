@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminLeaveController;
+use App\Http\Controllers\AdminProfileController;
 use App\Http\Controllers\AdminTaskController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AttendanceAdjustmentController;
@@ -61,6 +62,7 @@ Route::middleware('auth')->group(function () {
 
         // Attendance Actions: Export CSV & Manual Adjustment
         Route::get('/attendance/export', [AttendanceDashboardController::class, 'exportCsv'])->name('attendance.export');
+        Route::get('/attendance/print', [AttendanceDashboardController::class, 'printMonthlyTimesheet'])->name('attendance.print');
         Route::post('/attendance/adjust', [AttendanceAdjustmentController::class, 'store'])->name('attendance.adjust');
 
         // Leave Management (ពិនិត្យ & អនុម័តច្បាប់ឈប់សម្រាក)
@@ -99,5 +101,8 @@ Route::middleware('auth')->group(function () {
         // System Settings
         Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
         Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
+
+        // Admin Profile & Password
+        Route::put('/profile/password', [AdminProfileController::class, 'updatePassword'])->name('profile.password');
     });
 });
