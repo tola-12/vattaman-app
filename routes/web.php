@@ -1,10 +1,14 @@
 <?php
 
 use App\Http\Controllers\AdminLeaveController;
+use App\Http\Controllers\AdminTaskController;
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AttendanceAdjustmentController;
 use App\Http\Controllers\AttendanceDashboardController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\HolidayController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\QrAttendanceController;
 use App\Http\Controllers\SettingController;
@@ -67,6 +71,23 @@ Route::middleware('auth')->group(function () {
         // Staff CRUD Management
         Route::resource('staff', StaffController::class)->except(['show']);
         Route::patch('staff/{staff}/toggle', [StaffController::class, 'toggleStatus'])->name('staff.toggle');
+
+        // Department Management (ដេប៉ាតឺម៉ង់)
+        Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');
+        Route::post('/departments', [DepartmentController::class, 'store'])->name('departments.store');
+        Route::put('/departments/{department}', [DepartmentController::class, 'update'])->name('departments.update');
+        Route::delete('/departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
+
+        // Public Holidays Calendar (ថ្ងៃបុណ្យជាតិ)
+        Route::get('/holidays', [HolidayController::class, 'index'])->name('holidays.index');
+        Route::post('/holidays', [HolidayController::class, 'store'])->name('holidays.store');
+        Route::delete('/holidays/{holiday}', [HolidayController::class, 'destroy'])->name('holidays.destroy');
+
+        // Analytics & Reports (ស្ថិតិ & របាយការណ៍)
+        Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+
+        // Staff Tasks Overview (តាមដានកិច្ចការបុគ្គលិក)
+        Route::get('/tasks', [AdminTaskController::class, 'index'])->name('tasks.index');
 
         // Dynamic QR Office Kiosk
         Route::get('/qr/kiosk', [QrAttendanceController::class, 'showKiosk'])->name('qr.kiosk');

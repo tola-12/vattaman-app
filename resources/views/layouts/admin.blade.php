@@ -142,6 +142,57 @@
                         <span>គ្រប់គ្រងបុគ្គលិក</span>
                     </div>
                 </a>
+
+                <!-- Departments Management -->
+                <a href="{{ route('admin.departments.index') }}"
+                    class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition {{ request()->routeIs('admin.departments.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                    <div class="flex items-center space-x-2.5">
+                        <svg class="w-4 h-4 {{ request()->routeIs('admin.departments.*') ? 'text-white' : 'text-purple-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                        </svg>
+                        <span>ដេប៉ាតឺម៉ង់</span>
+                    </div>
+                </a>
+
+                <!-- Public Holidays Calendar -->
+                <a href="{{ route('admin.holidays.index') }}"
+                    class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition {{ request()->routeIs('admin.holidays.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                    <div class="flex items-center space-x-2.5">
+                        <svg class="w-4 h-4 {{ request()->routeIs('admin.holidays.*') ? 'text-white' : 'text-amber-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>ថ្ងៃបុណ្យជាតិ</span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Category: Reports & Operations -->
+            <div class="space-y-1">
+                <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                    ស្ថិតិ & កិច្ចការងារ
+                </p>
+
+                <!-- Analytics & Reports -->
+                <a href="{{ route('admin.analytics.index') }}"
+                    class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition {{ request()->routeIs('admin.analytics.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                    <div class="flex items-center space-x-2.5">
+                        <svg class="w-4 h-4 {{ request()->routeIs('admin.analytics.*') ? 'text-white' : 'text-emerald-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                        <span>ស្ថិតិ & របាយការណ៍</span>
+                    </div>
+                </a>
+
+                <!-- Staff Tasks Overview -->
+                <a href="{{ route('admin.tasks.index') }}"
+                    class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition {{ request()->routeIs('admin.tasks.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                    <div class="flex items-center space-x-2.5">
+                        <svg class="w-4 h-4 {{ request()->routeIs('admin.tasks.*') ? 'text-white' : 'text-indigo-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                        </svg>
+                        <span>តាមដានកិច្ចការ</span>
+                    </div>
+                </a>
             </div>
 
             <!-- Category: System & Security -->

@@ -62,6 +62,11 @@ class AdminLayoutTest extends TestCase
         $response->assertSee('FLC Admin');
         $response->assertSee('វត្តមានបុគ្គលិក');
         $response->assertSee('គ្រប់គ្រងបុគ្គលិក');
+        $response->assertSee('ដេប៉ាតឺម៉ង់');
+        $response->assertSee('ថ្ងៃបុណ្យជាតិ');
+        $response->assertSee('ស្ថិតិ');
+        $response->assertSee('របាយការណ៍');
+        $response->assertSee('តាមដានកិច្ចការ');
         $response->assertSee('សុខ ចាន់ដារា');
         $response->assertSee($adminRole->display_name);
         $response->assertSee('csrf-token');
