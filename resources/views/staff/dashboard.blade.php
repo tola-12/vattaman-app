@@ -13,7 +13,7 @@
     <!-- iOS Safari Support -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="FLC Scan">
+    <meta name="apple-mobile-web-app-title" content="FLC Portal">
     <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
 
     <title>ស្កេនវត្តមាន - FLC Staff</title>
@@ -29,40 +29,119 @@
         body {
             font-family: 'Kantumruy Pro', sans-serif;
         }
+
         #reader video {
             object-fit: cover !important;
-            border-radius: 1rem;
+            border-radius: 1.25rem;
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Animated Laser Scanning Bar */
+        @keyframes scanLaser {
+            0% { top: 4%; opacity: 0.8; }
+            50% { top: 92%; opacity: 1; }
+            100% { top: 4%; opacity: 0.8; }
+        }
+
+        .scanner-laser {
+            position: absolute;
+            left: 5%;
+            right: 5%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #38bdf8, #2563eb, #38bdf8, transparent);
+            box-shadow: 0 0 16px 3px rgba(56, 189, 248, 0.8);
+            border-radius: 9999px;
+            animation: scanLaser 2.2s ease-in-out infinite;
+            z-index: 20;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
         }
     </style>
 </head>
 
-<body class="bg-slate-50 min-h-screen flex flex-col text-slate-800 antialiased">
-    <!-- Navbar Header -->
-    <header class="bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-md mx-auto">
-            <div class="flex justify-between items-center">
-                <div class="flex items-center space-x-3">
-                    <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center text-sm shadow-md shadow-blue-500/20">
+<body class="bg-slate-50 min-h-screen flex flex-col text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- TOP HEADER -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 shadow-xs transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+
+                <!-- Left: Brand / Logo -->
+                <div class="flex items-center space-x-3.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-700 via-blue-600 to-indigo-500 text-white font-extrabold flex items-center justify-center text-base shadow-md shadow-blue-500/25 tracking-wider">
                         FLC
                     </div>
                     <div>
-                        <h1 class="text-sm font-bold text-slate-800 leading-tight">{{ auth()->user()->name }}</h1>
-                        <p class="text-xs text-slate-500">កូដ៖ <span class="font-mono font-medium text-slate-700">{{ auth()->user()->employee_code }}</span></p>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-base font-bold text-slate-900 tracking-tight">FLC Workspace</span>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                Staff Portal
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 truncate max-w-[180px] sm:max-w-none">
+                            {{ auth()->user()->name }} • <span class="font-mono text-slate-700 font-medium">{{ auth()->user()->employee_code }}</span>
+                        </p>
                     </div>
                 </div>
 
-                <div class="flex items-center space-x-2">
+                <!-- Center: Cambodia Time Widget (Desktop & Tablet) -->
+                <div class="hidden md:flex items-center space-x-3 bg-slate-100/80 px-4 py-1.5 rounded-2xl border border-slate-200/80">
+                    <div class="flex items-center space-x-1.5 text-xs text-slate-600">
+                        <span class="text-sm">🇰🇭</span>
+                        <span class="font-medium text-slate-700">{{ $cambodiaTime['date_formatted'] }}</span>
+                    </div>
+                    <span class="text-slate-300">|</span>
+                    <div class="flex items-center space-x-1.5 font-mono text-xs font-bold text-blue-700">
+                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                        <span id="liveCambodiaClockDesktop">{{ $cambodiaTime['time'] }}</span>
+                    </div>
+                </div>
+
+                <!-- Right Actions: Scan Button & User Controls -->
+                <div class="flex items-center space-x-2.5">
+                    
+                    <!-- KEY REQUEST: Scan Trigger Button (turns scanner ON via Modal) -->
+                    <button type="button" onclick="openScannerModal()"
+                        class="group relative inline-flex items-center justify-center space-x-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-md shadow-blue-500/25 transition-all duration-200 transform active:scale-95 focus:outline-hidden"
+                        title="បើកម៉ាស៊ីនស្កេន QR វត្តមាន">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-300"></span>
+                        </span>
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z">
+                            </path>
+                        </svg>
+                        <span class="font-bold">ស្កេនវត្តមាន</span>
+                    </button>
+
                     @if(auth()->user()->isHrAdmin() || auth()->user()->isSystemAdmin())
                         <a href="{{ route('admin.dashboard') }}" 
-                           class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium rounded-xl transition"
-                           title="ត្រឡប់ទៅកាន់ផ្ទាំងគ្រប់គ្រង Admin">
+                            class="hidden sm:inline-flex items-center px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-2xl transition"
+                            title="ត្រឡប់ទៅកាន់ផ្ទាំងគ្រប់គ្រង Admin">
                             Admin
                         </a>
                     @endif
 
-                    <!-- Change Password Button -->
+                    <!-- Password Modal Button -->
                     <button type="button" onclick="document.getElementById('passwordModal').classList.remove('hidden')"
-                        class="p-1.5 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-600 rounded-xl transition"
+                        class="p-2 sm:p-2.5 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-600 rounded-2xl transition"
                         title="ប្តូរពាក្យសម្ងាត់">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -71,60 +150,61 @@
                         </svg>
                     </button>
 
+                    <!-- Logout Button -->
                     <form action="{{ route('logout') }}" method="POST" class="inline">
                         @csrf
                         <button type="submit"
-                            class="px-3 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-medium rounded-xl transition"
+                            class="p-2 sm:px-3 sm:py-2 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-semibold rounded-2xl transition flex items-center space-x-1"
                             title="ចាកចេញពីប្រព័ន្ធ">
-                            ចាកចេញ
+                            <svg class="w-4 h-4 sm:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                            </svg>
+                            <span class="hidden sm:inline">ចាកចេញ</span>
                         </button>
                     </form>
                 </div>
-            </div>
 
-            <!-- Install Prompt Banner (Mobile PWA) -->
-            <div id="pwaInstallBanner"
-                class="hidden mt-3 p-3 bg-blue-50 border border-blue-200 rounded-2xl flex items-center justify-between shadow-sm">
-                <div class="flex items-center space-x-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs">
-                        FLC
-                    </div>
-                    <div>
-                        <p class="text-xs font-semibold text-slate-800">ដំឡើងកម្មវិធីលើទូរស័ព្ទ</p>
-                        <p class="text-[11px] text-slate-500">ស្កេនវត្តមានកាន់តែរហ័ស ងាយស្រួល</p>
-                    </div>
-                </div>
-                <div class="flex items-center space-x-2">
-                    <button id="pwaInstallBtn"
-                        class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-xl transition shadow-sm">
-                        ដំឡើង
-                    </button>
-                    <button id="pwaDismissBtn" class="text-slate-400 hover:text-slate-600 p-1 text-xs" title="បិទ">
-                        ✕
-                    </button>
-                </div>
             </div>
         </div>
     </header>
 
-    <main class="flex-1 max-w-md w-full mx-auto p-4 flex flex-col space-y-4">
-        <!-- Flash Alert Messages -->
+    <!-- MOBILE CLOCK BAR (VISIBLE ONLY ON MOBILE) -->
+    <div class="md:hidden bg-slate-100 border-b border-slate-200/80 px-4 py-2 flex justify-between items-center text-xs">
+        <div class="flex items-center space-x-1.5 text-slate-600 truncate">
+            <span>🇰🇭</span>
+            <span class="font-medium truncate">{{ $cambodiaTime['date_formatted'] }}</span>
+        </div>
+        <div class="font-mono font-bold text-blue-700 flex items-center space-x-1 flex-shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span id="liveCambodiaClockMobile">{{ $cambodiaTime['time'] }}</span>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1 flex flex-col space-y-5">
+
+        <!-- Flash Messages -->
         @if (session('success'))
-            <div class="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs flex justify-between items-center shadow-xs">
-                <div class="flex items-center space-x-2">
-                    <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs sm:text-sm flex justify-between items-center shadow-xs animate-fadeIn">
+                <div class="flex items-center space-x-2.5">
+                    <svg class="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                     </svg>
-                    <span>{{ session('success') }}</span>
+                    <span class="font-medium">{{ session('success') }}</span>
                 </div>
-                <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700 p-1 text-xs">✕</button>
+                <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800 p-1 text-xs">✕</button>
             </div>
         @endif
 
         @if ($errors->any())
-            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-xs shadow-xs">
-                <div class="font-semibold mb-1">មានបញ្ហាមួយចំនួន៖</div>
-                <ul class="list-disc list-inside space-y-0.5 text-rose-700">
+            <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-xs sm:text-sm shadow-xs">
+                <div class="font-bold mb-1 flex items-center space-x-1.5">
+                    <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                    <span>សូមពិនិត្យកំហុសទិន្នន័យ៖</span>
+                </div>
+                <ul class="list-disc list-inside space-y-1 text-rose-700 pl-2">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -132,35 +212,54 @@
             </div>
         @endif
 
-        <!-- Segmented Tab Navigation -->
-        <div class="bg-slate-200/80 p-1 rounded-2xl flex items-center space-x-1 shadow-inner text-xs">
-            <button type="button" id="tabBtnScan" onclick="switchTab('scan')"
-                class="flex-1 py-2 text-center font-semibold rounded-xl transition bg-white text-blue-600 shadow-xs flex items-center justify-center space-x-1">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z">
-                    </path>
+        <!-- NAVIGATION MENU BAR (ENHANCED MENU) -->
+        <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs flex overflow-x-auto space-x-1 text-xs font-semibold no-scrollbar">
+            
+            <button type="button" id="tabBtnOverview" onclick="switchTab('overview')"
+                class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2 flex-shrink-0 bg-blue-600 text-white shadow-xs">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
                 </svg>
-                <span>ស្កេន & ថ្ងៃនេះ</span>
+                <span>ទិដ្ឋភាពទូទៅ (Dashboard)</span>
             </button>
+
+            <button type="button" id="tabBtnCalendar" onclick="switchTab('calendar')"
+                class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2 flex-shrink-0 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+                <span>ប្រតិទិនការងារ (Calendar)</span>
+            </button>
+
+            <button type="button" id="tabBtnTasks" onclick="switchTab('tasks')"
+                class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2 flex-shrink-0 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                </svg>
+                <span>ផែនការ & To-Do List</span>
+                @if($taskStats['pending'] > 0)
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-100 text-amber-700 font-bold font-mono">
+                        {{ $taskStats['pending'] }}
+                    </span>
+                @endif
+            </button>
+
             <button type="button" id="tabBtnLeave" onclick="switchTab('leave')"
-                class="flex-1 py-2 text-center font-medium rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center space-x-1">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
-                    </path>
+                class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2 flex-shrink-0 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                 </svg>
-                <span>សុំច្បាប់</span>
+                <span>ច្បាប់ឈប់សម្រាក (Leaves)</span>
             </button>
+
             <button type="button" id="tabBtnHistory" onclick="switchTab('history')"
-                class="flex-1 py-2 text-center font-medium rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center space-x-1">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
-                    </path>
+                class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2 flex-shrink-0 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
-                <span>ប្រវត្តិប្រចាំខែ</span>
+                <span>ប្រវត្តិវត្តមាន (History)</span>
             </button>
+
         </div>
 
         @php
@@ -171,345 +270,835 @@
             $afternoonSession = $todayRecord?->sessions->where('session_type', 'AFTERNOON')->first();
         @endphp
 
-        <!-- TAB 1: Scan & Today Attendance -->
-        <div id="tabContentScan" class="space-y-4">
-            <!-- Result Notification Box -->
-            <div id="scanResultBox" class="hidden p-4 rounded-2xl text-sm border transition shadow-sm"></div>
+        <!-- =================================================================== -->
+        <!-- TAB 1: OVERVIEW & DASHBOARD -->
+        <!-- =================================================================== -->
+        <div id="tabContentOverview" class="tab-content space-y-6">
 
-            <!-- Camera Scanner Card -->
-            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col items-center">
-                <div class="w-full flex justify-between items-center mb-4">
-                    <span class="text-sm font-semibold text-slate-800">ម៉ាស៊ីនស្កេន QR Code</span>
-                    <span id="scannerStatus"
-                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                        ● រង់ចាំបើកកាមេរ៉ា
-                    </span>
-                </div>
+            <!-- Hero Banner: Cambodia Time & Today Shift Status -->
+            <div class="bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 rounded-3xl p-5 sm:p-6 text-white shadow-xl shadow-blue-500/10 relative overflow-hidden">
+                <div class="absolute -right-8 -bottom-8 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
 
-                <!-- Viewfinder Camera Area -->
-                <div class="w-full aspect-square bg-slate-900 rounded-2xl overflow-hidden relative flex items-center justify-center border border-slate-800 shadow-inner">
-                    <div id="reader" class="w-full h-full"></div>
-                    <div id="readerPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-slate-400 pointer-events-none">
-                        <svg class="w-12 h-12 text-slate-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                        </svg>
-                        <p class="text-xs text-slate-400">ចុចប៊ូតុងខាងក្រោម ដើម្បីបើកកាមេរ៉ាស្កេន</p>
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-medium text-blue-100 mb-2">
+                            <span>🇰🇭 ម៉ោងស្តង់ដារកម្ពុជា (ICT UTC+7)</span>
+                            <span>•</span>
+                            <span class="text-amber-300 font-bold">{{ $cambodiaTime['current_shift_label'] }}</span>
+                        </div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">
+                            សូមស្វាគមន៍, {{ auth()->user()->name }} 👋
+                        </h1>
+                        <p class="text-xs sm:text-sm text-blue-100 mt-1 max-w-xl">
+                            កត់ត្រាវត្តមានបានយ៉ាងរហ័ស តាមដានកាលវិភាគការងារ និងរៀបចំផែនការកិច្ចការប្រចាំថ្ងៃរបស់អ្នកនៅទីនេះ។
+                        </p>
                     </div>
-                </div>
 
-                <!-- Scanner Control Buttons -->
-                <div class="w-full mt-4 flex space-x-2">
-                    <button type="button" id="startScanBtn"
-                        class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl text-sm shadow-md shadow-blue-500/20 transition flex items-center justify-center space-x-1.5">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                        </svg>
-                        <span>បើកកាមេរ៉ាស្កេន</span>
-                    </button>
-                    <button type="button" id="stopScanBtn"
-                        class="hidden flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-sm transition flex items-center justify-center space-x-1.5">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span>បិទកាមេរ៉ា</span>
-                    </button>
+                    <!-- Quick Scan Trigger Card -->
+                    <div class="bg-white/15 backdrop-blur-md p-4 rounded-2xl border border-white/20 flex items-center justify-between sm:justify-start space-x-4">
+                        <div>
+                            <p class="text-[11px] text-blue-200 uppercase font-semibold">ស្ថានភាពថ្ងៃនេះ</p>
+                            <p class="text-base font-bold text-white">
+                                @if($todayRecord)
+                                    @if($todayRecord->overall_status === 'PRESENT')
+                                        <span class="text-emerald-300">● វត្តមានពេញលេញ</span>
+                                    @elseif($todayRecord->overall_status === 'LATE')
+                                        <span class="text-rose-300">● យឺត ({{ $todayRecord->total_late_minutes }} នាទី)</span>
+                                    @elseif($todayRecord->overall_status === 'EXCUSED')
+                                        <span class="text-sky-300">● មានច្បាប់អនុញ្ញាត</span>
+                                    @else
+                                        <span class="text-amber-300">● មិនទាន់បញ្ចប់</span>
+                                    @endif
+                                @else
+                                    <span class="text-slate-200">មិនទាន់មានការស្កេន</span>
+                                @endif
+                            </p>
+                        </div>
+                        <button type="button" onclick="openScannerModal()"
+                            class="px-4 py-2.5 bg-white text-blue-700 hover:bg-blue-50 font-bold text-xs sm:text-sm rounded-xl shadow-lg transition transform active:scale-95 flex items-center space-x-1.5">
+                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+                            </svg>
+                            <span>ស្កេនឥឡូវនេះ</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <!-- Today Attendance Status Card -->
-            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm w-full">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-sm font-semibold text-slate-800">កំណត់ត្រាវត្តមានថ្ងៃនេះ</h2>
-                    <span class="text-xs text-slate-400 font-medium">{{ now('Asia/Phnom_Penh')->format('d/m/Y') }}</span>
-                </div>
-
-                <div class="space-y-3 text-xs">
-                    <!-- វេនព្រឹក -->
-                    <div class="p-3 bg-slate-50 rounded-2xl flex justify-between items-center border border-slate-100">
-                        <div>
-                            <span class="font-semibold text-slate-700">វេនព្រឹក (08:00 - 12:00)</span>
-                            <div class="text-slate-500 mt-1 flex items-center space-x-2">
-                                <span>ចូល៖ <strong class="font-medium text-slate-800">{{ $formatTime($morningSession?->check_in_time) }}</strong></span>
-                                <span class="text-slate-300">|</span>
-                                <span>ចេញ៖ <strong class="font-medium text-slate-800">{{ $formatTime($morningSession?->check_out_time) }}</strong></span>
+            <!-- Grid Layout: Today Attendance Sessions + Monthly KPI Cards -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                
+                <!-- Left 2 Cols: Today Sessions Detail Card -->
+                <div class="lg:col-span-2 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div class="flex items-center space-x-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
+                                📅
+                            </div>
+                            <div>
+                                <h2 class="text-sm sm:text-base font-bold text-slate-900">កំណត់ត្រាវត្តមានថ្ងៃនេះ</h2>
+                                <p class="text-xs text-slate-400">{{ $cambodiaTime['date_formatted'] }}</p>
                             </div>
                         </div>
-                        <div class="text-right flex flex-col items-end space-y-1">
-                            @if ($morningSession && $morningSession->check_in_time)
-                                @if ($morningSession->late_minutes > 0)
-                                    <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-medium">យឺត {{ $morningSession->late_minutes }} នាទី</span>
-                                @endif
-
-                                @if ($morningSession->early_leave_minutes > 0)
-                                    <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">ចេញមុន {{ $morningSession->early_leave_minutes }} នាទី</span>
-                                @elseif ($morningSession->check_out_time && $morningSession->late_minutes === 0)
-                                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">ពេញលេញ</span>
-                                @elseif (!$morningSession->check_out_time && $morningSession->late_minutes === 0)
-                                    <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium">បានចូល</span>
-                                @endif
-                            @else
-                                <span class="text-slate-400">មិនទាន់ស្កេន</span>
-                            @endif
-                        </div>
+                        <span class="text-xs font-mono font-medium px-2.5 py-1 bg-slate-100 rounded-lg text-slate-600">
+                            {{ now('Asia/Phnom_Penh')->format('d/m/Y') }}
+                        </span>
                     </div>
 
-                    <!-- វេនរសៀល -->
-                    <div class="p-3 bg-slate-50 rounded-2xl flex justify-between items-center border border-slate-100">
-                        <div>
-                            <span class="font-semibold text-slate-700">វេនរសៀល (14:00 - 18:00)</span>
-                            <div class="text-slate-500 mt-1 flex items-center space-x-2">
-                                <span>ចូល៖ <strong class="font-medium text-slate-800">{{ $formatTime($afternoonSession?->check_in_time) }}</strong></span>
-                                <span class="text-slate-300">|</span>
-                                <span>ចេញ៖ <strong class="font-medium text-slate-800">{{ $formatTime($afternoonSession?->check_out_time) }}</strong></span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        
+                        <!-- វេនព្រឹក (Morning Shift) -->
+                        <div class="p-4 rounded-2xl border transition {{ $morningSession ? 'bg-blue-50/40 border-blue-200' : 'bg-slate-50 border-slate-200/80' }}">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="font-bold text-xs sm:text-sm text-slate-800 flex items-center space-x-1.5">
+                                    <span>☀️</span>
+                                    <span>វេនព្រឹក (08:00 - 12:00)</span>
+                                </span>
+                                @if($morningSession && $morningSession->check_in_time)
+                                    @if($morningSession->late_minutes > 0)
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">យឺត {{ $morningSession->late_minutes }}mn</span>
+                                    @else
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">ទាន់ពេល</span>
+                                    @endif
+                                @else
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-600">រង់ចាំ</span>
+                                @endif
+                            </div>
+
+                            <div class="space-y-2 text-xs">
+                                <div class="flex justify-between items-center py-1 border-b border-slate-200/50">
+                                    <span class="text-slate-500">ម៉ោងស្កេនចូល (Check-in)៖</span>
+                                    <span class="font-mono font-bold text-slate-800 text-sm">{{ $formatTime($morningSession?->check_in_time) }}</span>
+                                </div>
+                                <div class="flex justify-between items-center py-1">
+                                    <span class="text-slate-500">ម៉ោងស្កេនចេញ (Check-out)៖</span>
+                                    <span class="font-mono font-bold text-slate-800 text-sm">{{ $formatTime($morningSession?->check_out_time) }}</span>
+                                </div>
                             </div>
                         </div>
-                        <div class="text-right flex flex-col items-end space-y-1">
-                            @if ($afternoonSession && $afternoonSession->check_in_time)
-                                @if ($afternoonSession->late_minutes > 0)
-                                    <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-medium">យឺត {{ $afternoonSession->late_minutes }} នាទី</span>
-                                @endif
 
-                                @if ($afternoonSession->early_leave_minutes > 0)
-                                    <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">ចេញមុន {{ $afternoonSession->early_leave_minutes }} នាទី</span>
-                                @elseif ($afternoonSession->check_out_time && $afternoonSession->late_minutes === 0)
-                                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">ពេញលេញ</span>
-                                @elseif (!$afternoonSession->check_out_time && $afternoonSession->late_minutes === 0)
-                                    <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium">បានចូល</span>
+                        <!-- វេនរសៀល (Afternoon Shift) -->
+                        <div class="p-4 rounded-2xl border transition {{ $afternoonSession ? 'bg-indigo-50/40 border-indigo-200' : 'bg-slate-50 border-slate-200/80' }}">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="font-bold text-xs sm:text-sm text-slate-800 flex items-center space-x-1.5">
+                                    <span>🌤️</span>
+                                    <span>វេនរសៀល (14:00 - 18:00)</span>
+                                </span>
+                                @if($afternoonSession && $afternoonSession->check_in_time)
+                                    @if($afternoonSession->late_minutes > 0)
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">យឺត {{ $afternoonSession->late_minutes }}mn</span>
+                                    @else
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">ទាន់ពេល</span>
+                                    @endif
+                                @else
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-600">រង់ចាំ</span>
                                 @endif
-                            @else
-                                <span class="text-slate-400">មិនទាន់ស្កេន</span>
-                            @endif
+                            </div>
+
+                            <div class="space-y-2 text-xs">
+                                <div class="flex justify-between items-center py-1 border-b border-slate-200/50">
+                                    <span class="text-slate-500">ម៉ោងស្កេនចូល (Check-in)៖</span>
+                                    <span class="font-mono font-bold text-slate-800 text-sm">{{ $formatTime($afternoonSession?->check_in_time) }}</span>
+                                </div>
+                                <div class="flex justify-between items-center py-1">
+                                    <span class="text-slate-500">ម៉ោងស្កេនចេញ (Check-out)៖</span>
+                                    <span class="font-mono font-bold text-slate-800 text-sm">{{ $formatTime($afternoonSession?->check_out_time) }}</span>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                </div>
-            </div>
 
-            <!-- Instruction Card -->
-            <div class="bg-blue-50 border border-blue-100 p-4 rounded-2xl text-xs text-blue-800 space-y-1.5">
-                <p class="font-semibold flex items-center space-x-1">
-                    <span>💡 របៀបស្កេនវត្តមាន៖</span>
-                </p>
-                <p>១. ចុច «បើកកាមេរ៉ាស្កេន» ហើយ Allow Permissions ប្រសិនបើទូរស័ព្ទសួររក។</p>
-                <p>២. តម្រង់កាមេរ៉ាទៅកាន់ផ្ទាំង Office QR Code នៅការិយាល័យ FLC។</p>
-                <p>៣. ប្រព័ន្ធនឹងផ្ទៀងផ្ទាត់ និងកត់ត្រាវត្តមានដោយស្វ័យប្រវត្តិ។</p>
-            </div>
-        </div>
-
-        <!-- TAB 2: Leave Request Submission & History -->
-        <div id="tabContentLeave" class="hidden space-y-4">
-            <!-- Leave Request Form Card -->
-            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-                <div class="flex items-center space-x-2.5 pb-3 border-b border-slate-100">
-                    <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                        </svg>
                     </div>
-                    <div>
-                        <h2 class="text-sm font-bold text-slate-800">ដាក់ពាក្យសុំច្បាប់ឈប់សម្រាក</h2>
-                        <p class="text-[11px] text-slate-400">ផ្ញើសំណើទៅកាន់ HR/Admin ដើម្បីពិនិត្យ</p>
+
+                    <div class="p-3.5 bg-blue-50/60 rounded-2xl border border-blue-100 text-xs text-blue-900 flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-base">💡</span>
+                            <span>រយៈពេលអនុគ្រោះស្កេនយឺតគឺ <strong>៣០ នាទី</strong> (ព្រឹកមុន 08:30 / រសៀលមុន 14:30)។</span>
+                        </div>
+                        <button type="button" onclick="openScannerModal()" class="text-blue-700 font-bold hover:underline flex-shrink-0">
+                            បើកកាមេរ៉ា $\rightarrow$
+                        </button>
                     </div>
                 </div>
 
-                <form action="{{ route('staff.leave.store') }}" method="POST" class="space-y-3.5 text-xs">
-                    @csrf
-
-                    <div>
-                        <label class="block font-medium text-slate-700 mb-1">ប្រភេទច្បាប់សម្រាក *</label>
-                        <select name="leave_type" required
-                            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50">
-                            <option value="SICK">ច្បាប់ឈឺ (Sick Leave)</option>
-                            <option value="ANNUAL">ច្បាប់ប្រចាំឆ្នាំ (Annual Leave)</option>
-                            <option value="PERSONAL" selected>ធុរៈផ្ទាល់ខ្លួន (Personal Leave)</option>
-                            <option value="OTHER">ផ្សេងៗ (Other)</option>
-                        </select>
+                <!-- Right 1 Col: Monthly Statistics Summary -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">ស្ថិតិប្រចាំខែ {{ date('m/Y', strtotime($selectedMonth . '-01')) }}</h2>
+                            <p class="text-xs text-slate-400">ទិន្នន័យវត្តមានសរុប</p>
+                        </div>
+                        <a href="javascript:void(0)" onclick="switchTab('history')" class="text-xs font-semibold text-blue-600 hover:text-blue-800">
+                            មើលលម្អិត
+                        </a>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div>
-                            <label class="block font-medium text-slate-700 mb-1">ចាប់ពីថ្ងៃ *</label>
-                            <input type="date" name="start_date" required value="{{ now('Asia/Phnom_Penh')->toDateString() }}"
-                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50">
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="p-3.5 bg-emerald-50/70 rounded-2xl border border-emerald-100">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">មកទាន់ពេល</p>
+                            <p class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-0.5 font-mono">{{ $stats['on_time'] }}</p>
+                            <p class="text-[10px] text-slate-500">ថ្ងៃ</p>
+                        </div>
+                        <div class="p-3.5 bg-rose-50/70 rounded-2xl border border-rose-100">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-rose-500">មកយឺត</p>
+                            <p class="text-xl sm:text-2xl font-extrabold text-rose-700 mt-0.5 font-mono">{{ $stats['late'] }}</p>
+                            <p class="text-[10px] text-rose-500">({{ $stats['late_minutes'] }} នាទី)</p>
+                        </div>
+                        <div class="p-3.5 bg-sky-50/70 rounded-2xl border border-sky-100">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-sky-600">ច្បាប់អនុម័ត</p>
+                            <p class="text-xl sm:text-2xl font-extrabold text-sky-700 mt-0.5 font-mono">{{ $stats['leave'] }}</p>
+                            <p class="text-[10px] text-slate-500">ថ្ងៃ</p>
+                        </div>
+                        <div class="p-3.5 bg-amber-50/70 rounded-2xl border border-amber-100">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-amber-600">អវត្តមាន</p>
+                            <p class="text-xl sm:text-2xl font-extrabold text-amber-700 mt-0.5 font-mono">{{ $stats['absent'] }}</p>
+                            <p class="text-[10px] text-slate-500">ថ្ងៃ</p>
+                        </div>
+                    </div>
+
+                    <!-- Task Completion Progress Widget -->
+                    <div class="pt-2 border-t border-slate-100">
+                        <div class="flex justify-between items-center text-xs mb-1.5">
+                            <span class="font-semibold text-slate-700">វឌ្ឍនភាពកិច្ចការ (To-Do)</span>
+                            <span class="font-bold text-blue-600 font-mono">{{ $taskStats['completed'] }}/{{ $taskStats['total'] }} ({{ $taskStats['rate'] }}%)</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-blue-600 rounded-full transition-all duration-500" style="width: {{ $taskStats['rate'] }}%"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Today's Priority Tasks & Quick Planner Snapshot -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">
+                            📝
                         </div>
                         <div>
-                            <label class="block font-medium text-slate-700 mb-1">ដល់ថ្ងៃ *</label>
-                            <input type="date" name="end_date" required value="{{ now('Asia/Phnom_Penh')->toDateString() }}"
-                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50">
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">កិច្ចការដែលត្រូវធ្វើថ្ងៃនេះ (Today's Tasks)</h2>
+                            <p class="text-xs text-slate-400">ផែនការ និងការងារជាអាទិភាព</p>
                         </div>
                     </div>
-
-                    <div>
-                        <label class="block font-medium text-slate-700 mb-1">វេនសម្រាក *</label>
-                        <select name="session_type" required
-                            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50">
-                            <option value="FULL_DAY" selected>ពេញមួយថ្ងៃ (Full Day)</option>
-                            <option value="MORNING">តែវេនព្រឹក (08:00 - 12:00)</option>
-                            <option value="AFTERNOON">តែវេនរសៀល (14:00 - 18:00)</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block font-medium text-slate-700 mb-1">មូលហេតុនៃការសុំច្បាប់ *</label>
-                        <textarea name="reason" required rows="2.5" placeholder="សូមបញ្ជាក់មូលហេតុលម្អិត..."
-                            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50"></textarea>
-                    </div>
-
-                    <button type="submit"
-                        class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-xl shadow-md shadow-blue-500/20 transition flex items-center justify-center space-x-1.5">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
-                        </svg>
-                        <span>ផ្ញើសំណើសុំច្បាប់</span>
+                    <button type="button" onclick="switchTab('tasks'); openNewTaskModal('day')"
+                        class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-semibold transition flex items-center space-x-1">
+                        <span>+ បន្ថែមកិច្ចការ</span>
                     </button>
-                </form>
-            </div>
-
-            <!-- My Leave Requests History Card -->
-            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <h2 class="text-xs font-bold text-slate-800">ប្រវត្តិពាក្យសុំច្បាប់របស់ខ្ញុំ</h2>
-                    <span class="text-[11px] text-slate-400">សរុប {{ $myLeaveRequests->count() }} សំណើ</span>
                 </div>
 
-                @forelse($myLeaveRequests as $leave)
-                    <div class="p-3 bg-slate-50/80 rounded-2xl border border-slate-100 space-y-1.5 text-xs">
-                        <div class="flex items-center justify-between">
-                            <span class="font-bold text-slate-800">
-                                {{ $leave->start_date->format('d/m/Y') }}
-                                @if($leave->start_date->toDateString() !== $leave->end_date->toDateString())
-                                    - {{ $leave->end_date->format('d/m/Y') }}
+                <div class="space-y-2.5">
+                    @forelse($tasksByTimeframe['day']->take(5) as $task)
+                        <div class="p-3 rounded-2xl border flex items-center justify-between space-x-3 transition {{ $task->isCompleted() ? 'bg-slate-50/80 border-slate-200 text-slate-400 line-through' : 'bg-white border-slate-200/80 hover:border-blue-200' }}">
+                            <div class="flex items-center space-x-3 truncate">
+                                <input type="checkbox" {{ $task->isCompleted() ? 'checked' : '' }}
+                                    onchange="toggleTask({{ $task->id }})"
+                                    class="w-4 h-4 text-blue-600 rounded-md border-slate-300 focus:ring-blue-500 cursor-pointer">
+                                <span class="text-xs sm:text-sm font-medium {{ $task->isCompleted() ? 'text-slate-400' : 'text-slate-800' }} truncate">
+                                    {{ $task->title }}
+                                </span>
+                            </div>
+
+                            <div class="flex items-center space-x-2 flex-shrink-0">
+                                @if($task->priority === 'high')
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">អាទិភាពខ្ពស់</span>
+                                @elseif($task->priority === 'medium')
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">មធ្យម</span>
+                                @else
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">ធម្មតា</span>
                                 @endif
-                            </span>
 
-                            @if($leave->status === 'PENDING')
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                    ● រង់ចាំអនុម័ត
-                                </span>
-                            @elseif($leave->status === 'APPROVED')
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    ● បានអនុម័ត
-                                </span>
-                            @else
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                    ● បានបដិសេធ
-                                </span>
-                            @endif
-                        </div>
-
-                        <div class="text-[11px] text-slate-500 flex justify-between items-center">
-                            <span>{{ $leave->leave_type_khmer }} • {{ $leave->session_type_khmer }}</span>
-                            @if($leave->isPending())
-                                <form action="{{ route('staff.leave.cancel', $leave) }}" method="POST" class="inline"
-                                    onsubmit="return confirm('តើអ្នកពិតជាចង់លុបចោលសំណើសុំច្បាប់នេះមែនទេ?')">
+                                <form action="{{ route('staff.tasks.destroy', $task) }}" method="POST" class="inline"
+                                    onsubmit="return confirm('តើអ្នកពិតជាចង់លុបកិច្ចការនេះមែនទេ?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-rose-600 hover:text-rose-800 text-[11px] font-medium transition">
-                                        បោះបង់
-                                    </button>
+                                    <button type="submit" class="p-1 text-slate-300 hover:text-rose-600 transition" title="លុប">✕</button>
                                 </form>
-                            @endif
+                            </div>
                         </div>
-
-                        <p class="text-[11px] text-slate-600 bg-white p-2 rounded-xl border border-slate-100">
-                            {{ $leave->reason }}
-                        </p>
-
-                        @if($leave->action_reason)
-                            <p class="text-[10px] text-slate-400">
-                                HR៖ {{ $leave->action_reason }}
-                            </p>
-                        @endif
-                    </div>
-                @empty
-                    <div class="py-6 text-center text-slate-400 text-xs">
-                        <p>មិនទាន់មានប្រវត្តិសុំច្បាប់នៅឡើយទេ។</p>
-                    </div>
-                @endforelse
+                    @empty
+                        <div class="py-6 text-center text-slate-400 text-xs">
+                            <p>មិនទាន់មានកិច្ចការសម្រាប់ថ្ងៃនេះនៅឡើយទេ។ ចុច «+ បន្ថែមកិច្ចការ» ដើម្បីរៀបចំផែនការ!</p>
+                        </div>
+                    @endforelse
+                </div>
             </div>
+
         </div>
 
-        <!-- TAB 3: Monthly Attendance History & Statistics -->
-        <div id="tabContentHistory" class="hidden space-y-4">
-            <!-- Month Selector Filter -->
-            <div class="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <!-- =================================================================== -->
+        <!-- TAB 2: CALENDAR & WORK SCHEDULE -->
+        <!-- =================================================================== -->
+        <div id="tabContentCalendar" class="tab-content hidden space-y-6">
+
+            <!-- Calendar Header Card with Month Selector -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h3 class="text-xs font-bold text-slate-800">ជ្រើសរើសខែមើលវត្តមាន</h3>
-                    <p class="text-[11px] text-slate-400">បង្ហាញស្ថិតិ និងកំណត់ត្រាតាមខែ</p>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center space-x-2">
+                        <span>📅 ប្រតិទិនវត្តមាន និងកាលវិភាគ</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        ពិនិត្យមើលវត្តមាន ច្បាប់ឈប់សម្រាក និងកិច្ចការការងារតាមកាលបរិច្ឆេទប្រចាំខែ
+                    </p>
                 </div>
-                <input type="month" value="{{ $selectedMonth }}" onchange="location.href='?month='+this.value"
-                    class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500 bg-slate-50">
-            </div>
 
-            <!-- Monthly Summary Cards -->
-            <div class="grid grid-cols-3 gap-2">
-                <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs text-center">
-                    <p class="text-[10px] uppercase font-semibold text-emerald-600">ទាន់ពេល</p>
-                    <p class="text-base font-bold text-emerald-700 mt-0.5">{{ $stats['on_time'] }}</p>
-                    <p class="text-[10px] text-slate-400">ថ្ងៃ</p>
-                </div>
-                <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs text-center">
-                    <p class="text-[10px] uppercase font-semibold text-rose-500">មកយឺត</p>
-                    <p class="text-base font-bold text-rose-600 mt-0.5">{{ $stats['late'] }}</p>
-                    <p class="text-[10px] text-rose-400">({{ $stats['late_minutes'] }} នាទី)</p>
-                </div>
-                <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs text-center">
-                    <p class="text-[10px] uppercase font-semibold text-amber-500">អវត្តមាន</p>
-                    <p class="text-base font-bold text-amber-600 mt-0.5">{{ $stats['incomplete_or_absent'] }}</p>
-                    <p class="text-[10px] text-slate-400">ថ្ងៃ</p>
+                <div class="flex items-center space-x-2">
+                    <label class="text-xs font-semibold text-slate-600">ជ្រើសរើសខែ៖</label>
+                    <input type="month" value="{{ $selectedMonth }}" onchange="location.href='?month='+this.value+'&tab=calendar'"
+                        class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-blue-500">
                 </div>
             </div>
 
-            <!-- History Attendance List -->
-            <div class="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <h3 class="text-xs font-bold text-slate-800">កំណត់ត្រាក្នុងខែ {{ date('m/Y', strtotime($selectedMonth . '-01')) }}</h3>
-                    <span class="text-[11px] text-slate-400">សរុប {{ $historyRecords->count() }} ថ្ងៃ</span>
+            <!-- Interactive Calendar Grid -->
+            <div class="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+                
+                <!-- Day of Week Headers -->
+                <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-bold text-slate-500 py-2 border-b border-slate-100">
+                    <div class="text-slate-600">ចន្ទ</div>
+                    <div class="text-slate-600">អង្គារ</div>
+                    <div class="text-slate-600">ពុធ</div>
+                    <div class="text-slate-600">ព្រហស្បតិ៍</div>
+                    <div class="text-slate-600">សុក្រ</div>
+                    <div class="text-indigo-600">សៅរ៍</div>
+                    <div class="text-rose-600">អាទិត្យ</div>
                 </div>
 
-                @forelse($historyRecords as $record)
-                    @php
-                        $histMorning = $record->sessions->where('session_type', 'MORNING')->first();
-                        $histAfternoon = $record->sessions->where('session_type', 'AFTERNOON')->first();
-                    @endphp
-                    <div class="p-3 bg-slate-50/80 rounded-2xl border border-slate-100/80 space-y-1.5 text-xs">
-                        <div class="flex items-center justify-between">
-                            <span class="font-bold text-slate-800">{{ date('d/m/Y', strtotime($record->attendance_date)) }}</span>
-                            @if ($record->overall_status === 'PRESENT')
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">● មកទាន់ពេល</span>
-                            @elseif ($record->overall_status === 'LATE')
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">● យឺត ({{ $record->total_late_minutes }} នាទី)</span>
-                            @elseif ($record->overall_status === 'ADJUSTED')
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">● បានកែសម្រួល</span>
-                            @else
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">● មិនទាន់ពេញលេញ</span>
-                            @endif
-                        </div>
-                        <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                            <div>
-                                <span>ព្រឹក៖ </span>
-                                <span class="font-medium text-slate-700">{{ $formatTime($histMorning?->check_in_time) }} - {{ $formatTime($histMorning?->check_out_time) }}</span>
+                <!-- Days Cells Grid -->
+                <div class="grid grid-cols-7 gap-1 sm:gap-2 text-xs">
+                    
+                    <!-- Blank cells for padding days before day 1 -->
+                    @for($i = 1; $i < $startDayOfWeek; $i++)
+                        <div class="aspect-square sm:aspect-auto sm:min-h-[92px] p-1 sm:p-2 bg-slate-50/40 rounded-2xl border border-dashed border-slate-100 opacity-40"></div>
+                    @endfor
+
+                    <!-- Actual Days in Month -->
+                    @foreach($calendarDays as $cDay)
+                        @php
+                            $isSun = $cDay['day_of_week'] === 7;
+                            $isSat = $cDay['day_of_week'] === 6;
+                        @endphp
+                        <div class="aspect-square sm:aspect-auto sm:min-h-[92px] p-1.5 sm:p-2.5 rounded-2xl border transition flex flex-col justify-between relative group
+                            {{ $cDay['is_today'] ? 'border-blue-500 bg-blue-50/40 ring-2 ring-blue-500/20' : 'border-slate-200/80 bg-white hover:border-blue-300 hover:shadow-xs' }}">
+                            
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-xs sm:text-sm font-mono {{ $cDay['is_today'] ? 'text-blue-700 font-extrabold' : ($isSun ? 'text-rose-600' : 'text-slate-700') }}">
+                                    {{ $cDay['day'] }}
+                                </span>
+
+                                @if($cDay['is_today'])
+                                    <span class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-600 text-white">ថ្ងៃនេះ</span>
+                                @endif
                             </div>
-                            <div>
-                                <span>រសៀល៖ </span>
-                                <span class="font-medium text-slate-700">{{ $formatTime($histAfternoon?->check_in_time) }} - {{ $formatTime($histAfternoon?->check_out_time) }}</span>
+
+                            <!-- Status Indicators / Badges -->
+                            <div class="mt-1 space-y-1">
+                                @if($cDay['holiday'])
+                                    <span class="block truncate text-[9px] sm:text-[10px] font-semibold text-purple-700 bg-purple-50 px-1 py-0.5 rounded-md border border-purple-200" title="{{ $cDay['holiday'] }}">
+                                        🎉 {{ $cDay['holiday'] }}
+                                    </span>
+                                @elseif($cDay['status'] === 'PRESENT')
+                                    <span class="block truncate text-[9px] sm:text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1 py-0.5 rounded-md border border-emerald-200">
+                                        ● មកទាន់ពេល
+                                    </span>
+                                @elseif($cDay['status'] === 'LATE')
+                                    <span class="block truncate text-[9px] sm:text-[10px] font-semibold text-rose-700 bg-rose-50 px-1 py-0.5 rounded-md border border-rose-200">
+                                        ● យឺត ({{ $cDay['record']?->total_late_minutes }}mn)
+                                    </span>
+                                @elseif($cDay['status'] === 'EXCUSED')
+                                    <span class="block truncate text-[9px] sm:text-[10px] font-semibold text-sky-700 bg-sky-50 px-1 py-0.5 rounded-md border border-sky-200">
+                                        ● ច្បាប់អនុញ្ញាត
+                                    </span>
+                                @elseif($cDay['status'] === 'ABSENT')
+                                    <span class="block truncate text-[9px] sm:text-[10px] font-semibold text-amber-700 bg-amber-50 px-1 py-0.5 rounded-md border border-amber-200">
+                                        ● អវត្តមាន
+                                    </span>
+                                @elseif(!$cDay['is_future'] && !$cDay['is_weekend'] && !$cDay['is_today'])
+                                    <span class="block text-[9px] text-slate-300">--</span>
+                                @endif
+
+                                @if($cDay['tasks_count'] > 0)
+                                    <span class="hidden sm:inline-flex items-center space-x-1 text-[9px] text-indigo-600 font-semibold">
+                                        <span>📝</span>
+                                        <span>{{ $cDay['tasks_count'] }} កិច្ចការ</span>
+                                    </span>
+                                @endif
                             </div>
                         </div>
+                    @endforeach
+
+                </div>
+
+                <!-- Legend Bar -->
+                <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs text-slate-600">
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                        <span>មកទាន់ពេល</span>
                     </div>
-                @empty
-                    <div class="py-8 text-center text-slate-400 text-xs">
-                        <svg class="w-10 h-10 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                        </svg>
-                        <p>មិនទាន់មានកំណត់ត្រាវត្តមានក្នុងខែនេះនៅឡើយទេ។</p>
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                        <span>មកយឺត</span>
                     </div>
-                @endforelse
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 rounded-full bg-sky-500"></span>
+                        <span>ច្បាប់អនុញ្ញាត (Excused)</span>
+                    </div>
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                        <span>អវត្តមាន</span>
+                    </div>
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 rounded-full bg-purple-500"></span>
+                        <span>បុណ្យជាតិ (Holiday)</span>
+                    </div>
+                </div>
+
             </div>
+
         </div>
-    </main>
 
-    <!-- Change Password Modal -->
+        <!-- =================================================================== -->
+        <!-- TAB 3: TASKS & TO-DO PLANNER (Day, Week, Month, Year) -->
+        <!-- =================================================================== -->
+        <div id="tabContentTasks" class="tab-content hidden space-y-6">
+
+            <!-- Planner Header & Stats -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center space-x-2">
+                        <span>📝 ផែនការ & To-Do List តាមដំណាក់កាល</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        រៀបចំកិច្ចការងារប្រចាំថ្ងៃ សប្តាហ៍ ខែ និងឆ្នាំ ដើម្បីបង្កើនប្រសិទ្ធភាពការងារ
+                    </p>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <button type="button" onclick="openNewTaskModal('day')"
+                        class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-md shadow-blue-500/20 transition flex items-center space-x-1.5">
+                        <span>+ បង្កើតកិច្ចការថ្មី</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Timeframe Segmented Switcher (Day, Week, Month, Year) -->
+            <div class="bg-slate-200/80 p-1.5 rounded-2xl flex items-center space-x-1 text-xs font-bold">
+                <button type="button" id="timeframeBtnDay" onclick="switchTimeframe('day')"
+                    class="timeframe-btn flex-1 py-2 text-center rounded-xl transition bg-white text-blue-700 shadow-xs">
+                    ថ្ងៃនេះ (Day) <span class="ml-1 text-[10px] text-slate-400">({{ $tasksByTimeframe['day']->count() }})</span>
+                </button>
+                <button type="button" id="timeframeBtnWeek" onclick="switchTimeframe('week')"
+                    class="timeframe-btn flex-1 py-2 text-center rounded-xl transition text-slate-600 hover:text-slate-900">
+                    សប្តាហ៍នេះ (Week) <span class="ml-1 text-[10px] text-slate-400">({{ $tasksByTimeframe['week']->count() }})</span>
+                </button>
+                <button type="button" id="timeframeBtnMonth" onclick="switchTimeframe('month')"
+                    class="timeframe-btn flex-1 py-2 text-center rounded-xl transition text-slate-600 hover:text-slate-900">
+                    ខែនេះ (Month) <span class="ml-1 text-[10px] text-slate-400">({{ $tasksByTimeframe['month']->count() }})</span>
+                </button>
+                <button type="button" id="timeframeBtnYear" onclick="switchTimeframe('year')"
+                    class="timeframe-btn flex-1 py-2 text-center rounded-xl transition text-slate-600 hover:text-slate-900">
+                    ឆ្នាំនេះ (Year) <span class="ml-1 text-[10px] text-slate-400">({{ $tasksByTimeframe['year']->count() }})</span>
+                </button>
+            </div>
+
+            <!-- Timeframe Content Containers -->
+            @foreach(['day' => 'កិច្ចការប្រចាំថ្ងៃ', 'week' => 'កិច្ចការប្រចាំសប្តាហ៍', 'month' => 'កិច្ចការប្រចាំខែ', 'year' => 'ផែនការប្រចាំឆ្នាំ'] as $tfKey => $tfLabel)
+                <div id="timeframeContent_{{ $tfKey }}" class="timeframe-content {{ $tfKey === 'day' ? '' : 'hidden' }} space-y-4">
+                    <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-3">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <h3 class="text-sm font-bold text-slate-800">{{ $tfLabel }}</h3>
+                            <button type="button" onclick="openNewTaskModal('{{ $tfKey }}')" class="text-xs text-blue-600 font-semibold hover:underline">
+                                + បន្ថែមក្នុង {{ $tfKey }}
+                            </button>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            @forelse($tasksByTimeframe[$tfKey] as $task)
+                                <div id="taskRow_{{ $task->id }}" class="p-4 rounded-2xl border flex items-center justify-between space-x-3 transition {{ $task->isCompleted() ? 'bg-slate-50/80 border-slate-200' : 'bg-white border-slate-200/90 hover:border-blue-300' }}">
+                                    <div class="flex items-start space-x-3">
+                                        <input type="checkbox" {{ $task->isCompleted() ? 'checked' : '' }}
+                                            onchange="toggleTask({{ $task->id }})"
+                                            class="w-4 h-4 mt-0.5 text-blue-600 rounded-md border-slate-300 focus:ring-blue-500 cursor-pointer">
+                                        <div>
+                                            <p id="taskTitle_{{ $task->id }}" class="text-xs sm:text-sm font-semibold {{ $task->isCompleted() ? 'text-slate-400 line-through' : 'text-slate-800' }}">
+                                                {{ $task->title }}
+                                            </p>
+                                            @if($task->description)
+                                                <p class="text-xs text-slate-400 mt-0.5">{{ $task->description }}</p>
+                                            @endif
+                                            @if($task->due_date)
+                                                <p class="text-[11px] text-slate-500 mt-1 flex items-center space-x-1">
+                                                    <span>⏰ កាលកំណត់៖</span>
+                                                    <span class="font-mono font-medium">{{ $task->due_date->format('d/m/Y') }}</span>
+                                                </p>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center space-x-2 flex-shrink-0">
+                                        @if($task->priority === 'high')
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">អាទិភាពខ្ពស់</span>
+                                        @elseif($task->priority === 'medium')
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">មធ្យម</span>
+                                        @else
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">ធម្មតា</span>
+                                        @endif
+
+                                        <form action="{{ route('staff.tasks.destroy', $task) }}" method="POST" class="inline"
+                                            onsubmit="return confirm('តើអ្នកពិតជាចង់លុបកិច្ចការនេះមែនទេ?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="p-1.5 text-slate-300 hover:text-rose-600 transition" title="លុបកិច្ចការ">
+                                                ✕
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="py-10 text-center text-slate-400 text-xs">
+                                    <p>មិនទាន់មានកិច្ចការក្នុងដំណាក់កាលនេះនៅឡើយទេ។</p>
+                                    <button type="button" onclick="openNewTaskModal('{{ $tfKey }}')" class="mt-2 text-blue-600 font-semibold hover:underline">
+                                        + ចុចទីនេះដើម្បីបន្ថែមកិច្ចការដំបូង
+                                    </button>
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TAB 4: LEAVE REQUESTS -->
+        <!-- =================================================================== -->
+        <div id="tabContentLeave" class="tab-content hidden space-y-6">
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <!-- Left 1 Col: Request Leave Form -->
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-xs space-y-4">
+                    <div class="flex items-center space-x-2.5 pb-3 border-b border-slate-100">
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
+                            📝
+                        </div>
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">ដាក់ពាក្យសុំច្បាប់ឈប់សម្រាក</h2>
+                            <p class="text-xs text-slate-400">ផ្ញើសំណើទៅកាន់ HR/Admin ដើម្បីពិនិត្យ</p>
+                        </div>
+                    </div>
+
+                    <form action="{{ route('staff.leave.store') }}" method="POST" class="space-y-4 text-xs">
+                        @csrf
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">ប្រភេទច្បាប់សម្រាក *</label>
+                            <select name="leave_type" required
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium">
+                                <option value="SICK">ច្បាប់ឈឺ (Sick Leave)</option>
+                                <option value="ANNUAL">ច្បាប់ប្រចាំឆ្នាំ (Annual Leave)</option>
+                                <option value="PERSONAL" selected>ធុរៈផ្ទាល់ខ្លួន (Personal Leave)</option>
+                                <option value="OTHER">ផ្សេងៗ (Other)</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">ចាប់ពីថ្ងៃ *</label>
+                                <input type="date" name="start_date" required value="{{ now('Asia/Phnom_Penh')->toDateString() }}"
+                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">ដល់ថ្ងៃ *</label>
+                                <input type="date" name="end_date" required value="{{ now('Asia/Phnom_Penh')->toDateString() }}"
+                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">វេនសម្រាក *</label>
+                            <select name="session_type" required
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium">
+                                <option value="FULL_DAY" selected>ពេញមួយថ្ងៃ (Full Day)</option>
+                                <option value="MORNING">តែវេនព្រឹក (08:00 - 12:00)</option>
+                                <option value="AFTERNOON">តែវេនរសៀល (14:00 - 18:00)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">មូលហេតុនៃការសុំច្បាប់ *</label>
+                            <textarea name="reason" required rows="3" placeholder="សូមបញ្ជាក់មូលហេតុលម្អិត..."
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50"></textarea>
+                        </div>
+
+                        <button type="submit"
+                            class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-500/20 transition flex items-center justify-center space-x-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                            </svg>
+                            <span>ផ្ញើសំណើសុំច្បាប់</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Right 2 Cols: My Leaves History -->
+                <div class="lg:col-span-2 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900">ប្រវត្តិពាក្យសុំច្បាប់របស់ខ្ញុំ</h2>
+                        <span class="text-xs text-slate-400">សរុប {{ $myLeaveRequests->count() }} ច្បាប់</span>
+                    </div>
+
+                    <div class="space-y-3">
+                        @forelse($myLeaveRequests as $leave)
+                            <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-100 space-y-2 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-slate-800">
+                                        {{ date('d/m/Y', strtotime($leave->start_date)) }} ដល់ {{ date('d/m/Y', strtotime($leave->end_date)) }}
+                                    </span>
+
+                                    @if ($leave->status === 'PENDING')
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">● កំពុងរង់ចាំពិនិត្យ</span>
+                                    @elseif ($leave->status === 'APPROVED')
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ បានអនុម័ត</span>
+                                    @elseif ($leave->status === 'REJECTED')
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">✕ ត្រូវបានបដិសេធ</span>
+                                    @else
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">បានបោះបង់</span>
+                                    @endif
+                                </div>
+
+                                <div class="text-slate-500 flex justify-between items-center text-[11px]">
+                                    <span>{{ $leave->leave_type_khmer }} • {{ $leave->session_type_khmer }}</span>
+                                    @if($leave->isPending())
+                                        <form action="{{ route('staff.leave.cancel', $leave) }}" method="POST" class="inline"
+                                            onsubmit="return confirm('តើអ្នកពិតជាចង់លុបចោលសំណើសុំច្បាប់នេះមែនទេ?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-rose-600 hover:text-rose-800 font-semibold transition">
+                                                បោះបង់
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+
+                                <p class="text-slate-700 bg-white p-2.5 rounded-xl border border-slate-100 text-[11px]">
+                                    {{ $leave->reason }}
+                                </p>
+                            </div>
+                        @empty
+                            <div class="py-12 text-center text-slate-400 text-xs">
+                                <p>មិនទាន់មានប្រវត្តិសុំច្បាប់នៅឡើយទេ។</p>
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TAB 5: ATTENDANCE HISTORY -->
+        <!-- =================================================================== -->
+        <div id="tabContentHistory" class="tab-content hidden space-y-6">
+
+            <!-- Month Selector Filter -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">ប្រវត្តិប្រចាំខែ</h3>
+                    <p class="text-xs text-slate-400">ជ្រើសរើសខែមើលវត្តមាន</p>
+                </div>
+                <input type="month" value="{{ $selectedMonth }}" onchange="location.href='?month='+this.value+'&tab=history'"
+                    class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <!-- Monthly History Cards -->
+            <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-xs space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h3 class="text-xs sm:text-sm font-bold text-slate-800">
+                        កំណត់ត្រាក្នុងខែ {{ date('m/Y', strtotime($selectedMonth . '-01')) }}
+                    </h3>
+                    <span class="text-xs text-slate-400">សរុប {{ $historyRecords->count() }} ថ្ងៃ</span>
+                </div>
+
+                <div class="space-y-3">
+                    @forelse($historyRecords as $record)
+                        @php
+                            $histMorning = $record->sessions->where('session_type', 'MORNING')->first();
+                            $histAfternoon = $record->sessions->where('session_type', 'AFTERNOON')->first();
+                        @endphp
+                        <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-100 space-y-2 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-slate-800 font-mono">{{ date('d/m/Y', strtotime($record->attendance_date)) }}</span>
+                                @if ($record->overall_status === 'PRESENT')
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">● មកទាន់ពេល</span>
+                                @elseif ($record->overall_status === 'LATE')
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">● យឺត ({{ $record->total_late_minutes }} នាទី)</span>
+                                @elseif ($record->overall_status === 'EXCUSED')
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">● ច្បាប់អនុញ្ញាត</span>
+                                @else
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">● មិនទាន់ពេញលេញ</span>
+                                @endif
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-600 pt-1 border-t border-slate-100">
+                                <div>
+                                    <span class="text-slate-400">វេនព្រឹក៖</span>
+                                    <span class="font-medium text-slate-800">{{ $formatTime($histMorning?->check_in_time) }} ដល់ {{ $formatTime($histMorning?->check_out_time) }}</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400">វេនរសៀល៖</span>
+                                    <span class="font-medium text-slate-800">{{ $formatTime($histAfternoon?->check_in_time) }} ដល់ {{ $formatTime($histAfternoon?->check_out_time) }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="py-12 text-center text-slate-400 text-xs">
+                            <p>មិនទាន់មានកំណត់ត្រាវត្តមានក្នុងខែនេះនៅឡើយទេ។</p>
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- SCANNER MODAL (TURNS SCANNER ON/OFF AS REQUESTED BY USER) -->
+    <!-- ======================================================================= -->
+    <div id="scannerModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 flex flex-col items-center relative animate-scaleUp">
+            
+            <!-- Close Button -->
+            <button type="button" onclick="closeScannerModal()"
+                class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-2 rounded-xl hover:bg-slate-100 transition"
+                title="បិទកាមេរ៉ា">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+
+            <!-- Modal Header -->
+            <div class="w-full text-center mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 mx-auto flex items-center justify-center mb-2 shadow-xs">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z">
+                        </path>
+                    </svg>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">ម៉ាស៊ីនស្កេន QR Code</h3>
+                <p class="text-xs text-slate-400">តម្រង់កាមេរ៉ាទៅកាន់ QR Code នៅលើផ្ទាំង Kiosk</p>
+                <div class="mt-2">
+                    <span id="scannerStatusBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                        ● កំពុងបើកកាមេរ៉ា...
+                    </span>
+                </div>
+            </div>
+
+            <!-- Viewfinder Area with Laser Line -->
+            <div class="w-full aspect-square max-w-[280px] bg-slate-950 rounded-2xl overflow-hidden relative border-2 border-slate-800 shadow-inner flex items-center justify-center">
+                <div id="reader" class="w-full h-full"></div>
+                <div id="scannerLaser" class="scanner-laser hidden"></div>
+                <div id="scannerPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-4 text-center">
+                    <svg class="w-10 h-10 text-slate-600 animate-spin mb-2" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                    <p class="text-xs">កំពុងដំណើរការកាមេរ៉ា...</p>
+                </div>
+            </div>
+
+            <!-- Result Box inside Modal -->
+            <div id="scanResultBox" class="w-full mt-4 hidden p-3 rounded-2xl text-xs border transition"></div>
+
+            <!-- Modal Action Buttons -->
+            <div class="w-full mt-4 flex space-x-2">
+                <button type="button" onclick="closeScannerModal()"
+                    class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition">
+                    បិទកាមេរ៉ា
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- NEW TASK MODAL (FOR DAY, WEEK, MONTH, YEAR) -->
+    <!-- ======================================================================= -->
+    <div id="newTaskModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs">
+                        +
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-900">បន្ថែមកិច្ចការ / ផែនការថ្មី</h3>
+                </div>
+                <button type="button" onclick="closeNewTaskModal()" class="text-slate-400 hover:text-slate-600 p-1 text-sm">✕</button>
+            </div>
+
+            <form action="{{ route('staff.tasks.store') }}" method="POST" class="space-y-3.5 text-xs">
+                @csrf
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">ឈ្មោះកិច្ចការ *</label>
+                    <input type="text" name="title" required placeholder="ឧ. រៀបចំរបាយការណ៍សង្ខេបប្រចាំខែ"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">ដំណាក់កាល *</label>
+                        <select name="timeframe" id="modalTaskTimeframe" required
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium">
+                            <option value="day">ថ្ងៃនេះ (Day)</option>
+                            <option value="week">សប្តាហ៍នេះ (Week)</option>
+                            <option value="month">ខែនេះ (Month)</option>
+                            <option value="year">ឆ្នាំនេះ (Year)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">អាទិភាព *</label>
+                        <select name="priority" required
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium">
+                            <option value="low">ធម្មតា (Low)</option>
+                            <option value="medium" selected>មធ្យម (Medium)</option>
+                            <option value="high">ខ្ពស់ (High)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">កាលកំណត់ (Due Date)</label>
+                    <input type="date" name="due_date" value="{{ now('Asia/Phnom_Penh')->toDateString() }}"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50">
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">ការពិពណ៌នាបន្ថែម</label>
+                    <textarea name="description" rows="2" placeholder="ព័ត៌មានលម្អិត..."
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50"></textarea>
+                </div>
+
+                <div class="pt-2 flex items-center space-x-2">
+                    <button type="button" onclick="closeNewTaskModal()"
+                        class="flex-1 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition text-center">
+                        បោះបង់
+                    </button>
+                    <button type="submit"
+                        class="flex-1 py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition shadow-sm text-center">
+                        រក្សាទុក
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- CHANGE PASSWORD MODAL -->
+    <!-- ======================================================================= -->
     <div id="passwordModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -563,276 +1152,268 @@
         </div>
     </div>
 
-    <!-- JavaScript QR Scanner Logic -->
+    <!-- JAVASCRIPT LOGIC (SCANNER, TABS, TIMEFRAME, TASKS, LIVE CLOCK) -->
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const html5QrCode = new Html5Qrcode("reader");
-            const startBtn = document.getElementById("startScanBtn");
-            const stopBtn = document.getElementById("stopScanBtn");
-            const statusBadge = document.getElementById("scannerStatus");
-            const resultBox = document.getElementById("scanResultBox");
-            const placeholder = document.getElementById("readerPlaceholder");
-            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || "{{ csrf_token() }}";
-            let isProcessing = false;
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || "{{ csrf_token() }}";
+        let html5QrCode = null;
+        let isProcessing = false;
 
-            const qrConfig = {
-                fps: 10,
-                qrbox: function(viewfinderWidth, viewfinderHeight) {
-                    const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-                    const size = Math.max(160, Math.floor(minEdge * 0.72));
-                    return { width: size, height: size };
-                }
+        // 1. LIVE CAMBODIA CLOCK TICKER
+        function updateCambodiaClock() {
+            const options = {
+                timeZone: 'Asia/Phnom_Penh',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
             };
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', options);
+            const desktopEl = document.getElementById('liveCambodiaClockDesktop');
+            const mobileEl = document.getElementById('liveCambodiaClockMobile');
+            if (desktopEl) desktopEl.innerText = timeString;
+            if (mobileEl) mobileEl.innerText = timeString;
+        }
+        setInterval(updateCambodiaClock, 1000);
+        updateCambodiaClock();
 
-            function setScannerStatus(text, badgeClass) {
-                statusBadge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium " + badgeClass;
-                statusBadge.innerText = text;
+        // 2. TAB SWITCHING (Overview, Calendar, Tasks, Leave, History)
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2 flex-shrink-0 text-slate-600 hover:text-slate-900 hover:bg-slate-100";
+            });
+
+            const targetContent = document.getElementById('tabContent' + tabName.charAt(0).toUpperCase() + tabName.slice(1));
+            const targetBtn = document.getElementById('tabBtn' + tabName.charAt(0).toUpperCase() + tabName.slice(1));
+
+            if (targetContent) targetContent.classList.remove('hidden');
+            if (targetBtn) {
+                targetBtn.className = "tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2 flex-shrink-0 bg-blue-600 text-white shadow-xs";
+            }
+        }
+
+        // 3. TIMEFRAME SWITCHING (Day, Week, Month, Year)
+        function switchTimeframe(tf) {
+            document.querySelectorAll('.timeframe-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.timeframe-btn').forEach(btn => {
+                btn.className = "timeframe-btn flex-1 py-2 text-center rounded-xl transition text-slate-600 hover:text-slate-900";
+            });
+
+            const content = document.getElementById('timeframeContent_' + tf);
+            const btn = document.getElementById('timeframeBtn' + tf.charAt(0).toUpperCase() + tf.slice(1));
+
+            if (content) content.classList.remove('hidden');
+            if (btn) btn.className = "timeframe-btn flex-1 py-2 text-center rounded-xl transition bg-white text-blue-700 shadow-xs font-bold";
+        }
+
+        // 4. TASK TOGGLE (COMPLETION STATUS VIA AJAX)
+        async function toggleTask(taskId) {
+            try {
+                const res = await fetch(`/staff/tasks/${taskId}/toggle`, {
+                    method: 'PATCH',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const titleEl = document.getElementById('taskTitle_' + taskId);
+                    const rowEl = document.getElementById('taskRow_' + taskId);
+                    if (data.is_completed) {
+                        if (titleEl) titleEl.classList.add('text-slate-400', 'line-through');
+                        if (rowEl) rowEl.classList.add('bg-slate-50/80');
+                    } else {
+                        if (titleEl) titleEl.classList.remove('text-slate-400', 'line-through');
+                        if (rowEl) rowEl.classList.remove('bg-slate-50/80');
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to toggle task:", err);
+            }
+        }
+
+        // 5. NEW TASK MODAL
+        function openNewTaskModal(timeframe = 'day') {
+            const select = document.getElementById('modalTaskTimeframe');
+            if (select) select.value = timeframe;
+            document.getElementById('newTaskModal').classList.remove('hidden');
+        }
+
+        function closeNewTaskModal() {
+            document.getElementById('newTaskModal').classList.add('hidden');
+        }
+
+        // 6. SCANNER MODAL LOGIC (AUTO-START ON OPEN, AUTO-STOP ON CLOSE)
+        async function openScannerModal() {
+            const modal = document.getElementById('scannerModal');
+            modal.classList.remove('hidden');
+
+            const statusBadge = document.getElementById('scannerStatusBadge');
+            const placeholder = document.getElementById('scannerPlaceholder');
+            const laser = document.getElementById('scannerLaser');
+            const resultBox = document.getElementById('scanResultBox');
+
+            resultBox.classList.add('hidden');
+            resultBox.innerHTML = '';
+            placeholder.classList.remove('hidden');
+            laser.classList.add('hidden');
+            statusBadge.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse";
+            statusBadge.innerText = "● កំពុងបើកកាមេរ៉ា...";
+
+            if (!html5QrCode) {
+                html5QrCode = new Html5Qrcode("reader");
             }
 
-            async function startScanner() {
-                placeholder.classList.add('hidden');
-                setScannerStatus("● កំពុងបើកកាមេរ៉ា...", "bg-amber-50 text-amber-700 border border-amber-200 animate-pulse");
+            const qrConfig = {
+                fps: 12,
+                qrbox: { width: 220, height: 220 }
+            };
 
+            try {
+                // សាកល្បងបើក Environment camera
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    qrConfig,
+                    onScanSuccess,
+                    onScanError
+                );
+                onScannerStartedSuccess();
+            } catch (envErr) {
+                console.warn("Environment camera failed, trying fallback...", envErr);
                 try {
-                    // សាកល្បងបើក Rear Camera (Environment) ជាអាទិភាព
                     await html5QrCode.start(
-                        { facingMode: "environment" },
+                        { facingMode: "user" },
                         qrConfig,
                         onScanSuccess,
                         onScanError
                     );
-                    onScannerStarted();
-                } catch (envErr) {
-                    console.warn("Environment camera failed, trying default camera...", envErr);
-                    try {
-                        // ប្រសិនបើតេស្តលើ Laptop ឬ Browser មិនស្គាល់ Environment mode
-                        await html5QrCode.start(
-                            { facingMode: "user" },
-                            qrConfig,
-                            onScanSuccess,
-                            onScanError
-                        );
-                        onScannerStarted();
-                    } catch (fallbackErr) {
-                        console.error("Camera access failed completely:", fallbackErr);
-                        placeholder.classList.remove('hidden');
-                        setScannerStatus("● បរាជ័យកាមេរ៉ា", "bg-rose-50 text-rose-700 border border-rose-200");
-                        alert("មិនអាចបើកកាមេរ៉ាបានទេ៖ សូមប្រាកដថាអ្នកបានផ្តល់សិទ្ធិ (Allow Camera Permission) ដល់ Browser។");
-                    }
+                    onScannerStartedSuccess();
+                } catch (fallbackErr) {
+                    console.error("Camera completely unavailable:", fallbackErr);
+                    placeholder.innerHTML = `<span class="text-rose-500 font-bold text-xs">មិនអាចបើកកាមេរ៉ាបានទេ</span>`;
+                    statusBadge.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200";
+                    statusBadge.innerText = "● បរាជ័យកាមេរ៉ា";
+                    alert("សូមអនុញ្ញាតសិទ្ធិកាមេរ៉ា (Allow Camera) ក្នុង Browser របស់អ្នក។");
                 }
             }
+        }
 
-            function onScannerStarted() {
-                startBtn.classList.add("hidden");
-                stopBtn.classList.remove("hidden");
-                setScannerStatus("● កំពុងដំណើរការ", "bg-emerald-50 text-emerald-700 border border-emerald-200");
-            }
+        function onScannerStartedSuccess() {
+            document.getElementById('scannerPlaceholder').classList.add('hidden');
+            document.getElementById('scannerLaser').classList.remove('hidden');
+            const statusBadge = document.getElementById('scannerStatusBadge');
+            statusBadge.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+            statusBadge.innerText = "● កាមេរ៉ាកំពុងដំណើរការ ត្រៀមស្កេន";
+        }
 
-            async function stopScanner() {
-                try {
-                    if (html5QrCode.isScanning) {
-                        await html5QrCode.stop();
-                    }
-                } catch (err) {
-                    console.warn("Error stopping scanner:", err);
-                } finally {
-                    startBtn.classList.remove("hidden");
-                    stopBtn.classList.add("hidden");
-                    placeholder.classList.remove('hidden');
-                    setScannerStatus("● បានបិទ", "bg-slate-100 text-slate-600 border border-slate-200");
+        async function closeScannerModal() {
+            try {
+                if (html5QrCode && html5QrCode.isScanning) {
+                    await html5QrCode.stop();
                 }
+            } catch (err) {
+                console.warn("Error stopping scanner:", err);
+            }
+            document.getElementById('scannerLaser').classList.add('hidden');
+            document.getElementById('scannerModal').classList.add('hidden');
+        }
+
+        function onScanError(err) {
+            // Finding QR Code frame (normal behavior)
+        }
+
+        async function onScanSuccess(decodedText) {
+            if (isProcessing || !decodedText) return;
+            isProcessing = true;
+
+            const statusBadge = document.getElementById('scannerStatusBadge');
+            const resultBox = document.getElementById('scanResultBox');
+            statusBadge.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 animate-pulse";
+            statusBadge.innerText = "● កំពុងផ្ទៀងផ្ទាត់ទិន្នន័យ...";
+
+            if (navigator.vibrate) {
+                navigator.vibrate(100);
             }
 
-            function onScanSuccess(decodedText) {
-                if (!isProcessing && decodedText) {
-                    handleDecodedToken(decodedText);
-                }
-            }
+            try {
+                const response = await fetch("{{ route('staff.scan.verify') }}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "X-CSRF-TOKEN": csrfToken,
+                    },
+                    body: JSON.stringify({
+                        qr_token: decodedText
+                    })
+                });
 
-            function onScanError(errorMessage) {
-                // កំពុងស្វែងរក QR ក្នុង Frame (មិនចាំបាច់ alert)
-            }
+                const data = await response.json();
+                resultBox.classList.remove('hidden');
 
-            async function handleDecodedToken(scannedToken) {
-                isProcessing = true;
-                setScannerStatus("● កំពុងផ្ទៀងផ្ទាត់...", "bg-blue-50 text-blue-700 border border-blue-200 animate-pulse");
-
-                // រំញ័រទូរស័ព្ទ (Haptic feedback) ប្រសិនបើ Browser គាំទ្រ
-                if (navigator.vibrate) {
-                    navigator.vibrate(100);
-                }
-
-                try {
-                    const response = await fetch("{{ route('staff.scan.verify') }}", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Accept": "application/json",
-                            "X-CSRF-TOKEN": csrfToken,
-                        },
-                        body: JSON.stringify({
-                            qr_token: scannedToken
-                        })
-                    });
-
-                    const data = await response.json();
-                    resultBox.classList.remove("hidden");
-
-                    if (response.ok && data.success) {
-                        resultBox.className = "p-4 rounded-2xl text-sm border bg-emerald-50 border-emerald-200 text-emerald-800 shadow-sm";
-                        resultBox.innerHTML = `
-                            <div class="flex items-start space-x-2.5">
-                                <span class="text-base">✅</span>
-                                <div>
-                                    <div class="font-bold">${data.message}</div>
-                                    <div class="text-xs text-emerald-600 mt-0.5">ម៉ោងកត់ត្រា៖ ${data.timestamp || 'ជោគជ័យ'}</div>
-                                </div>
-                            </div>
-                        `;
-
-                        // បិទកាមេរ៉ា និង Refresh ទំព័រក្រោយ 2 វិនាទី ដើម្បីបង្ហាញទិន្នន័យថ្មី
-                        await stopScanner();
-                        setTimeout(() => {
-                            window.location.reload();
-                        }, 1800);
-                        return;
-                    } else {
-                        resultBox.className = "p-4 rounded-2xl text-sm border bg-rose-50 border-rose-200 text-rose-800 shadow-sm";
-                        resultBox.innerHTML = `
-                            <div class="flex items-start space-x-2.5">
-                                <span class="text-base">❌</span>
-                                <div>
-                                    <div class="font-bold">ស្កេនមិនបានសម្រេច</div>
-                                    <div class="text-xs mt-0.5">${data.message || 'សូមព្យាយាមម្តងទៀត។'}</div>
-                                </div>
-                            </div>
-                        `;
-                    }
-                } catch (err) {
-                    console.error("Scan verification failed:", err);
-                    resultBox.classList.remove("hidden");
-                    resultBox.className = "p-4 rounded-2xl text-sm border bg-rose-50 border-rose-200 text-rose-800 shadow-sm";
+                if (response.ok && data.success) {
+                    resultBox.className = "w-full mt-4 p-3.5 rounded-2xl text-xs border bg-emerald-50 border-emerald-200 text-emerald-800 shadow-xs";
                     resultBox.innerHTML = `
-                        <div class="flex items-start space-x-2.5">
-                            <span class="text-base">❌</span>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-base">✅</span>
                             <div>
-                                <div class="font-bold">កំហុសបណ្តាញ</div>
-                                <div class="text-xs mt-0.5">មិនអាចតភ្ជាប់ទៅកាន់ម៉ាស៊ីនបម្រើបានទេ។ សូមពិនិត្យមើល Internet របស់អ្នក។</div>
+                                <div class="font-bold text-sm">${data.message}</div>
+                                <div class="text-[11px] text-emerald-600 mt-0.5">ម៉ោងកត់ត្រា៖ ${data.timestamp || 'ជោគជ័យ'}</div>
                             </div>
                         </div>
                     `;
-                } finally {
-                    // Cooldown 3 វិនាទី មុននឹងអនុញ្ញាតឱ្យស្កេនម្តងទៀត
+
+                    await closeScannerModal();
                     setTimeout(() => {
-                        isProcessing = false;
-                        if (html5QrCode.isScanning) {
-                            setScannerStatus("● កំពុងដំណើរការ", "bg-emerald-50 text-emerald-700 border border-emerald-200");
-                        }
-                    }, 3000);
+                        window.location.reload();
+                    }, 1500);
+                    return;
+                } else {
+                    resultBox.className = "w-full mt-4 p-3.5 rounded-2xl text-xs border bg-rose-50 border-rose-200 text-rose-800 shadow-xs";
+                    resultBox.innerHTML = `
+                        <div class="flex items-center space-x-2">
+                            <span class="text-base">❌</span>
+                            <div>
+                                <div class="font-bold">ស្កេនមិនបានសម្រេច</div>
+                                <div class="text-[11px] text-rose-600 mt-0.5">${data.message || 'សូមព្យាយាមម្តងទៀត។'}</div>
+                            </div>
+                        </div>
+                    `;
                 }
-            }
-
-            startBtn.addEventListener("click", startScanner);
-            stopBtn.addEventListener("click", stopScanner);
-
-            // PWA Install Prompt Banner Logic
-            let deferredPrompt;
-            const installBanner = document.getElementById('pwaInstallBanner');
-            const installBtn = document.getElementById('pwaInstallBtn');
-            const dismissBtn = document.getElementById('pwaDismissBtn');
-
-            window.addEventListener('beforeinstallprompt', (e) => {
-                e.preventDefault();
-                deferredPrompt = e;
-                if (installBanner) {
-                    installBanner.classList.remove('hidden');
-                }
-            });
-
-            if (installBtn) {
-                installBtn.addEventListener('click', async () => {
-                    if (installBanner) installBanner.classList.add('hidden');
-                    if (deferredPrompt) {
-                        deferredPrompt.prompt();
-                        const { outcome } = await deferredPrompt.userChoice;
-                        console.log(`User prompt outcome: ${outcome}`);
-                        deferredPrompt = null;
+            } catch (err) {
+                console.error("Scan verification failed:", err);
+                resultBox.classList.remove('hidden');
+                resultBox.className = "w-full mt-4 p-3.5 rounded-2xl text-xs border bg-rose-50 border-rose-200 text-rose-800 shadow-xs";
+                resultBox.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <span class="text-base">❌</span>
+                        <div>
+                            <div class="font-bold">កំហុសបណ្តាញ</div>
+                            <div class="text-[11px] text-rose-600 mt-0.5">មិនអាចតភ្ជាប់ទៅ Server បានទេ។</div>
+                        </div>
+                    </div>
+                `;
+            } finally {
+                setTimeout(() => {
+                    isProcessing = false;
+                    if (html5QrCode && html5QrCode.isScanning) {
+                        statusBadge.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+                        statusBadge.innerText = "● កាមេរ៉ាកំពុងដំណើរការ ត្រៀមស្កេន";
                     }
-                });
-            }
-
-            if (dismissBtn) {
-                dismissBtn.addEventListener('click', () => {
-                    if (installBanner) installBanner.classList.add('hidden');
-                });
-            }
-        });
-
-        // Service Worker Registration
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js')
-                    .then((reg) => console.log('Service Worker Registered:', reg.scope))
-                    .catch((err) => console.warn('Service Worker registration skipped/failed:', err));
-            });
-        }
-
-        // Tab Switching Logic (Scan, Leave, History)
-        function switchTab(tab) {
-            const scanContent = document.getElementById('tabContentScan');
-            const leaveContent = document.getElementById('tabContentLeave');
-            const histContent = document.getElementById('tabContentHistory');
-
-            const scanBtn = document.getElementById('tabBtnScan');
-            const leaveBtn = document.getElementById('tabBtnLeave');
-            const histBtn = document.getElementById('tabBtnHistory');
-
-            const activeClass = "flex-1 py-2 text-center font-semibold rounded-xl transition bg-white text-blue-600 shadow-xs flex items-center justify-center space-x-1";
-            const inactiveClass = "flex-1 py-2 text-center font-medium rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center space-x-1";
-
-            // Hide all tab contents
-            scanContent?.classList.add('hidden');
-            leaveContent?.classList.add('hidden');
-            histContent?.classList.add('hidden');
-
-            // Reset tab button states
-            if (scanBtn) scanBtn.className = inactiveClass;
-            if (leaveBtn) leaveBtn.className = inactiveClass;
-            if (histBtn) histBtn.className = inactiveClass;
-
-            if (tab === 'leave') {
-                leaveContent?.classList.remove('hidden');
-                if (leaveBtn) leaveBtn.className = activeClass;
-            } else if (tab === 'history') {
-                histContent?.classList.remove('hidden');
-                if (histBtn) histBtn.className = activeClass;
-            } else {
-                scanContent?.classList.remove('hidden');
-                if (scanBtn) scanBtn.className = activeClass;
+                }, 2500);
             }
         }
 
-        // Auto activate tab from URL parameters or session
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('tab') === 'leave' || '{{ $activeTab ?? "" }}' === 'leave') {
-            switchTab('leave');
-        } else if (urlParams.has('month') || urlParams.get('tab') === 'history') {
-            switchTab('history');
-        }
-
-        // Password Modal Dismissal
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                document.getElementById('passwordModal')?.classList.add('hidden');
-            }
-        });
-
-        document.getElementById('passwordModal')?.addEventListener('click', function(e) {
-            if (e.target === this) {
-                this.classList.add('hidden');
-            }
+        // Initialize active tab from URL query if provided
+        document.addEventListener('DOMContentLoaded', function () {
+            const initialTab = "{{ $activeTab ?? 'overview' }}";
+            switchTab(initialTab);
         });
     </script>
+
 </body>
 
 </html>

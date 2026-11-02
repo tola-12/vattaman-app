@@ -215,7 +215,20 @@ erDiagram
 | `status` | ENUM | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` |
 | `approved_by_user_id` | BIGINT UNSIGNED | FK ទៅ `users.id` (Admin ដែលបាន Approve/Reject) |
 
-#### 9. `audit_logs` (កំណត់ត្រាសវនកម្ម)
+#### 9. `tasks` (ផែនការ និង To-Do List របស់បុគ្គលិក)
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | BIGINT UNSIGNED | Primary Key |
+| `user_id` | BIGINT UNSIGNED | FK ទៅ `users.id` (Cascade on delete) |
+| `title` | VARCHAR(255) | ឈ្មោះកិច្ចការងារ |
+| `description` | TEXT | ការពិពណ៌នា ឬព័ត៌មានលម្អិត (Nullable) |
+| `timeframe` | ENUM | `day` (ថ្ងៃ), `week` (សប្តាហ៍), `month` (ខែ), `year` (ឆ្នាំ) |
+| `priority` | ENUM | `low`, `medium`, `high` |
+| `status` | ENUM | `pending`, `in_progress`, `completed` |
+| `due_date` | DATE | កាលបរិច្ឆេទកំណត់ត្រូវបញ្ចប់ (Nullable) |
+| `completed_at` | TIMESTAMP | ម៉ោងពេលដែលបានចុចបញ្ចប់ (Nullable) |
+
+#### 10. `audit_logs` (កំណត់ត្រាសវនកម្ម)
 - កត់ត្រារាល់សកម្មភាពកែសម្រួលទិន្នន័យសំខាន់ៗ (Action, Entity Type, Entity ID, Old Values, New Values, IP Address, Timestamp)។
 
 ---

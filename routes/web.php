@@ -10,6 +10,7 @@ use App\Http\Controllers\QrAttendanceController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StaffDashboardController;
+use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
 
 // -----------------------------------------------------------------------------
@@ -38,6 +39,11 @@ Route::middleware('auth')->group(function () {
         // Leave Requests
         Route::post('/leave-requests', [LeaveRequestController::class, 'store'])->name('leave.store');
         Route::delete('/leave-requests/{leaveRequest}', [LeaveRequestController::class, 'cancel'])->name('leave.cancel');
+
+        // Staff Tasks & To-Do Planner
+        Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
+        Route::patch('/tasks/{task}/toggle', [TaskController::class, 'toggle'])->name('tasks.toggle');
+        Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
     });
 
     // -------------------------------------------------------------------------

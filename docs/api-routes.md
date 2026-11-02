@@ -25,6 +25,9 @@
 | `POST` | `/staff/scan/verify` | `staff.scan.verify` | `QrAttendanceController@verifyScan` | ផ្ទៀងផ្ទាត់ Raw QR Token និងកត់ត្រាវត្តមាន |
 | `POST` | `/staff/leave-requests`| `staff.leave.store` | `LeaveRequestController@store` | ដាក់ពាក្យស្នើសុំច្បាប់សម្រាកថ្មី |
 | `DELETE`| `/staff/leave-requests/{id}` | `staff.leave.cancel` | `LeaveRequestController@cancel` | លុបពាក្យសុំច្បាប់វិញ (ប្រសិនបើនៅ `PENDING`) |
+| `POST` | `/staff/tasks` | `staff.tasks.store` | `TaskController@store` | បង្កើតកិច្ចការថ្មី (Day, Week, Month, Year) |
+| `PATCH`| `/staff/tasks/{task}/toggle` | `staff.tasks.toggle` | `TaskController@toggle` | ប្តូរស្ថានភាពកិច្ចការ (Pending $\leftrightarrow$ Completed) |
+| `DELETE`| `/staff/tasks/{task}` | `staff.tasks.destroy` | `TaskController@destroy` | លុបកិច្ចការចេញពី To-Do List |
 
 ---
 
