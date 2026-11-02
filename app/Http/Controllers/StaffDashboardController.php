@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Holiday;
+use App\Models\WorkSchedule;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -142,6 +143,29 @@ class StaffDashboardController extends Controller
             9 => 'កញ្ញា', 10 => 'តុលា', 11 => 'វិច្ឆិកា', 12 => 'ធ្នូ',
         ];
 
+        // កាលវិភាគការងាររបស់បុគ្គលិកជាក់ស្តែង (Work Schedule Sessions)
+        $scheduleAssignment = $user->scheduleAssignments()
+            ->where('effective_date', '<=', $today)
+            ->where(function ($q) use ($today) {
+                $q->whereNull('end_date')->orWhere('end_date', '>=', $today);
+            })
+            ->latest('effective_date')
+            ->first();
+
+        $activeSchedule = $scheduleAssignment
+            ? $scheduleAssignment->workSchedule
+            : WorkSchedule::where('is_active', true)->first();
+
+        $activeScheduleSessions = $activeSchedule ? $activeSchedule->sessions : collect();
+        $hasMorningSession = $activeScheduleSessions->contains('session_type', 'MORNING');
+        $hasAfternoonSession = $activeScheduleSessions->contains('session_type', 'AFTERNOON');
+
+        // Fallback: ប្រសិនបើមិនទាន់មាន Sessions ក្នុង Schedule ឱ្យបង្ហាញទាំងពីរជាលំនាំដើម
+        if (! $hasMorningSession && ! $hasAfternoonSession) {
+            $hasMorningSession = true;
+            $hasAfternoonSession = true;
+        }
+
         $cambodiaTime = [
             'time' => $now->format('h:i:s A'),
             'date_formatted' => 'ថ្ងៃ'.$khmerDays[$now->format('l')].' ទី'.$now->format('d').' ខែ'.$khmerMonths[(int) $now->format('m')].' ឆ្នាំ'.$now->format('Y'),
@@ -150,9 +174,9 @@ class StaffDashboardController extends Controller
             'is_lunch_break' => $now->hour >= 12 && $now->hour < 14,
             'is_afternoon_shift' => $now->hour >= 14 && $now->hour < 18,
             'current_shift_label' => match (true) {
-                $now->hour >= 7 && $now->hour < 12 => 'វេនព្រឹក (08:00 - 12:00)',
+                $now->hour >= 7 && $now->hour < 12 => $hasMorningSession ? 'វេនព្រឹក (08:00 - 12:00)' : 'ក្រៅម៉ោងការងារ',
                 $now->hour >= 12 && $now->hour < 14 => 'សម្រាកថ្ងៃត្រង់ (12:00 - 14:00)',
-                $now->hour >= 14 && $now->hour < 18 => 'វេនរសៀល (14:00 - 18:00)',
+                $now->hour >= 14 && $now->hour < 18 => $hasAfternoonSession ? 'វេនរសៀល (14:00 - 18:00)' : 'ក្រៅម៉ោងការងារ',
                 default => 'ក្រៅម៉ោងការងារ',
             },
         ];
@@ -172,7 +196,10 @@ class StaffDashboardController extends Controller
             'tasksByTimeframe',
             'taskStats',
             'allTasks',
-            'cambodiaTime'
+            'cambodiaTime',
+            'activeSchedule',
+            'hasMorningSession',
+            'hasAfternoonSession'
         ));
     }
 

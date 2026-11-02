@@ -93,6 +93,16 @@
                 </select>
             </div>
 
+            <div>
+                <select name="employment_type" onchange="this.form.submit()"
+                    class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-blue-500">
+                    <option value="">-- ប្រភេទការងារទាំងអស់ --</option>
+                    <option value="FULL_TIME" {{ ($employmentType ?? '') === 'FULL_TIME' ? 'selected' : '' }}>ពេញម៉ោង</option>
+                    <option value="PART_TIME" {{ ($employmentType ?? '') === 'PART_TIME' ? 'selected' : '' }}>ក្រៅម៉ោង</option>
+                    <option value="INTERN" {{ ($employmentType ?? '') === 'INTERN' ? 'selected' : '' }}>កម្មសិក្សា</option>
+                </select>
+            </div>
+
             <button type="button" onclick="window.print()"
                 class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20 transition flex items-center space-x-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -152,6 +162,7 @@
                         <th class="p-2 border border-slate-300 w-24">កូដបុគ្គលិក</th>
                         <th class="p-2 border border-slate-300">ឈ្មោះបុគ្គលិក</th>
                         <th class="p-2 border border-slate-300">ដេប៉ាតឺម៉ង់</th>
+                        <th class="p-2 border border-slate-300 text-center">ប្រភេទ</th>
                         <th class="p-2 border border-slate-300 text-center">ទាន់ពេល</th>
                         <th class="p-2 border border-slate-300 text-center">មកយឺត</th>
                         <th class="p-2 border border-slate-300 text-center">សរុបយឺត (នាទី)</th>
@@ -181,6 +192,11 @@
                             <td class="p-2 border border-slate-200 font-mono font-bold text-blue-700">{{ $row->staff->employee_code }}</td>
                             <td class="p-2 border border-slate-200 font-bold text-slate-900">{{ $row->staff->name }}</td>
                             <td class="p-2 border border-slate-200 text-slate-600">{{ $row->staff->department?->name ?? 'មិនទាន់កំណត់' }}</td>
+                            <td class="p-2 border border-slate-200 text-center">
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded {{ $row->staff->employment_type === 'FULL_TIME' ? 'bg-blue-50 text-blue-700' : ($row->staff->employment_type === 'PART_TIME' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700') }}">
+                                    {{ $row->staff->employment_type_khmer }}
+                                </span>
+                            </td>
                             <td class="p-2 border border-slate-200 text-center font-bold text-emerald-700">{{ $row->on_time_days }} ថ្ងៃ</td>
                             <td class="p-2 border border-slate-200 text-center font-bold text-amber-700">{{ $row->late_days }} ថ្ងៃ</td>
                             <td class="p-2 border border-slate-200 text-center font-mono font-bold text-rose-600">{{ $row->total_late_minutes }}</td>
@@ -190,7 +206,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="p-8 text-center text-slate-400">
+                            <td colspan="11" class="p-8 text-center text-slate-400">
                                 មិនមានទិន្នន័យបុគ្គលិកសម្រាប់ខែនេះឡើយ។
                             </td>
                         </tr>
@@ -199,7 +215,7 @@
                 @if($timesheetData->isNotEmpty())
                     <tfoot>
                         <tr class="bg-slate-100 font-black text-slate-900 text-xs border-t-2 border-slate-400">
-                            <td colspan="4" class="p-2 border border-slate-300 text-right uppercase tracking-wider">សរុបរួម (Grand Total)៖</td>
+                            <td colspan="5" class="p-2 border border-slate-300 text-right uppercase tracking-wider">សរុបរួម (Grand Total)៖</td>
                             <td class="p-2 border border-slate-300 text-center text-emerald-700">{{ $sumOnTime }}</td>
                             <td class="p-2 border border-slate-300 text-center text-amber-700">{{ $sumLate }}</td>
                             <td class="p-2 border border-slate-300 text-center font-mono text-rose-600">{{ number_format($sumLateMin) }}</td>

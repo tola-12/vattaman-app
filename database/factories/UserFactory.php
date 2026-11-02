@@ -28,6 +28,7 @@ class UserFactory extends Factory
         return [
             'role_id' => Role::first()?->id ?? 1,
             'department_id' => null,
+            'employment_type' => 'FULL_TIME',
             'employee_code' => 'FLC-'.fake()->unique()->numerify('####'),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),

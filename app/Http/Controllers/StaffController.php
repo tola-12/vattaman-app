@@ -22,6 +22,7 @@ class StaffController extends Controller
     {
         $search = $request->input('search');
         $departmentId = $request->input('department_id');
+        $employmentType = $request->input('employment_type');
 
         $users = User::with(['role', 'department'])
             ->withCount('attendanceRecords')
@@ -35,13 +36,16 @@ class StaffController extends Controller
             ->when($departmentId, function ($query, $departmentId) {
                 $query->where('department_id', $departmentId);
             })
+            ->when($employmentType, function ($query, $employmentType) {
+                $query->where('employment_type', $employmentType);
+            })
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
         $departments = Department::all();
 
-        return view('admin.staff.index', compact('users', 'departments', 'search', 'departmentId'));
+        return view('admin.staff.index', compact('users', 'departments', 'search', 'departmentId', 'employmentType'));
     }
 
     // ២. បង្ហាញ Form បង្កើតបុគ្គលិកថ្មី
@@ -65,6 +69,7 @@ class StaffController extends Controller
             'password' => ['required', 'string', 'min:6'],
             'role_id' => ['required', 'exists:roles,id'],
             'department_id' => ['nullable', 'exists:departments,id'],
+            'employment_type' => ['required', Rule::in(['FULL_TIME', 'PART_TIME', 'INTERN'])],
             'work_schedule_id' => ['required', 'exists:work_schedules,id'],
         ], [
             'employee_code.required' => 'សូមបញ្ចូលកូដសម្គាល់បុគ្គលិក',
@@ -73,6 +78,7 @@ class StaffController extends Controller
             'email.required' => 'សូមបញ្ចូលអាសយដ្ឋានអ៊ីមែល',
             'email.unique' => 'អ៊ីមែលនេះត្រូវបានប្រើប្រាស់រួចហើយ',
             'password.min' => 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៦ តួអក្សរ',
+            'employment_type.required' => 'សូមជ្រើសរើសប្រភេទការងារ (ពេញម៉ោង ឬ ក្រៅម៉ោង)',
         ]);
 
         DB::transaction(function () use ($validated) {
@@ -85,6 +91,7 @@ class StaffController extends Controller
                 'password' => Hash::make($validated['password']),
                 'role_id' => $validated['role_id'],
                 'department_id' => $validated['department_id'],
+                'employment_type' => $validated['employment_type'],
                 'is_active' => true,
             ]);
 
@@ -121,6 +128,7 @@ class StaffController extends Controller
             'password' => ['nullable', 'string', 'min:6'],
             'role_id' => ['required', 'exists:roles,id'],
             'department_id' => ['nullable', 'exists:departments,id'],
+            'employment_type' => ['required', Rule::in(['FULL_TIME', 'PART_TIME', 'INTERN'])],
             'work_schedule_id' => ['required', 'exists:work_schedules,id'],
             'is_active' => ['required', 'boolean'],
         ]);
@@ -133,6 +141,7 @@ class StaffController extends Controller
                 'phone_number' => $validated['phone_number'],
                 'role_id' => $validated['role_id'],
                 'department_id' => $validated['department_id'],
+                'employment_type' => $validated['employment_type'],
                 'is_active' => $validated['is_active'],
             ];
 

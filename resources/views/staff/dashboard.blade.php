@@ -92,6 +92,9 @@
                             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                                 Staff Portal
                             </span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold {{ auth()->user()->isPartTime() ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-700 border border-slate-200' }}">
+                                {{ auth()->user()->employment_type_khmer }}
+                            </span>
                         </div>
                         <p class="text-xs text-slate-500 truncate max-w-[180px] sm:max-w-none">
                             {{ auth()->user()->name }} • <span class="font-mono text-slate-700 font-medium">{{ auth()->user()->employee_code }}</span>
@@ -345,8 +348,9 @@
                         </span>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 {{ ($hasMorningSession && $hasAfternoonSession) ? 'sm:grid-cols-2' : '' }} gap-4">
                         
+                        @if($hasMorningSession)
                         <!-- វេនព្រឹក (Morning Shift) -->
                         <div class="p-4 rounded-2xl border transition {{ $morningSession ? 'bg-blue-50/40 border-blue-200' : 'bg-slate-50 border-slate-200/80' }}">
                             <div class="flex items-center justify-between mb-3">
@@ -376,7 +380,9 @@
                                 </div>
                             </div>
                         </div>
+                        @endif
 
+                        @if($hasAfternoonSession)
                         <!-- វេនរសៀល (Afternoon Shift) -->
                         <div class="p-4 rounded-2xl border transition {{ $afternoonSession ? 'bg-indigo-50/40 border-indigo-200' : 'bg-slate-50 border-slate-200/80' }}">
                             <div class="flex items-center justify-between mb-3">
@@ -406,6 +412,7 @@
                                 </div>
                             </div>
                         </div>
+                        @endif
 
                     </div>
 
@@ -818,9 +825,17 @@
                             <label class="block font-semibold text-slate-700 mb-1">វេនសម្រាក *</label>
                             <select name="session_type" required
                                 class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium">
-                                <option value="FULL_DAY" selected>ពេញមួយថ្ងៃ (Full Day)</option>
-                                <option value="MORNING">តែវេនព្រឹក (08:00 - 12:00)</option>
-                                <option value="AFTERNOON">តែវេនរសៀល (14:00 - 18:00)</option>
+                                @if($hasMorningSession && $hasAfternoonSession)
+                                    <option value="FULL_DAY" selected>ពេញមួយថ្ងៃ (Full Day)</option>
+                                    <option value="MORNING">តែវេនព្រឹក (08:00 - 12:00)</option>
+                                    <option value="AFTERNOON">តែវេនរសៀល (14:00 - 18:00)</option>
+                                @elseif($hasMorningSession)
+                                    <option value="MORNING" selected>វេនព្រឹក (08:00 - 12:00)</option>
+                                @elseif($hasAfternoonSession)
+                                    <option value="AFTERNOON" selected>វេនរសៀល (14:00 - 18:00)</option>
+                                @else
+                                    <option value="FULL_DAY" selected>ពេញមួយថ្ងៃ</option>
+                                @endif
                             </select>
                         </div>
 
@@ -941,14 +956,18 @@
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-600 pt-1 border-t border-slate-100">
+                                @if($hasMorningSession)
                                 <div>
                                     <span class="text-slate-400">វេនព្រឹក៖</span>
                                     <span class="font-medium text-slate-800">{{ $formatTime($histMorning?->check_in_time) }} ដល់ {{ $formatTime($histMorning?->check_out_time) }}</span>
                                 </div>
+                                @endif
+                                @if($hasAfternoonSession)
                                 <div>
                                     <span class="text-slate-400">វេនរសៀល៖</span>
                                     <span class="font-medium text-slate-800">{{ $formatTime($histAfternoon?->check_in_time) }} ដល់ {{ $formatTime($histAfternoon?->check_out_time) }}</span>
                                 </div>
+                                @endif
                             </div>
                         </div>
                     @empty

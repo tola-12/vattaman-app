@@ -15,6 +15,7 @@ class User extends Authenticatable
     protected $fillable = [
         'role_id',
         'department_id',
+        'employment_type',
         'employee_code',
         'name',
         'email',
@@ -80,5 +81,30 @@ class User extends Authenticatable
     public function isStaff(): bool
     {
         return $this->role?->name === 'staff';
+    }
+
+    public function isFullTime(): bool
+    {
+        return $this->employment_type === 'FULL_TIME';
+    }
+
+    public function isPartTime(): bool
+    {
+        return $this->employment_type === 'PART_TIME';
+    }
+
+    public function isIntern(): bool
+    {
+        return $this->employment_type === 'INTERN';
+    }
+
+    public function getEmploymentTypeKhmerAttribute(): string
+    {
+        return match ($this->employment_type) {
+            'FULL_TIME' => 'ពេញម៉ោង',
+            'PART_TIME' => 'ក្រៅម៉ោង',
+            'INTERN' => 'កម្មសិក្សា',
+            default => 'ពេញម៉ោង',
+        };
     }
 }

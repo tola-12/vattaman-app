@@ -21,7 +21,7 @@
 
     <!-- Filter & Search -->
     <div class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs">
-        <form method="GET" action="{{ route('admin.staff.index') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs font-medium">
+        <form method="GET" action="{{ route('admin.staff.index') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3.5 text-xs font-medium">
             <div>
                 <label class="block text-slate-600 mb-1 font-semibold">ស្វែងរកបុគ្គលិក</label>
                 <input type="text" name="search" value="{{ $search }}" placeholder="ឈ្មោះ, អ៊ីមែល, ឬកូដសម្គាល់..."
@@ -35,6 +35,16 @@
                     @foreach($departments as $dept)
                         <option value="{{ $dept->id }}" {{ $departmentId == $dept->id ? 'selected' : '' }}>{{ $dept->name }}</option>
                     @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-slate-600 mb-1 font-semibold">ប្រភេទការងារ</label>
+                <select name="employment_type"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-blue-500">
+                    <option value="">-- គ្រប់ប្រភេទការងារ --</option>
+                    <option value="FULL_TIME" {{ $employmentType === 'FULL_TIME' ? 'selected' : '' }}>ពេញម៉ោង (Full-Time)</option>
+                    <option value="PART_TIME" {{ $employmentType === 'PART_TIME' ? 'selected' : '' }}>ក្រៅម៉ោង (Part-Time)</option>
+                    <option value="INTERN" {{ $employmentType === 'INTERN' ? 'selected' : '' }}>កម្មសិក្សា (Intern)</option>
                 </select>
             </div>
             <div class="flex items-end space-x-2">
@@ -62,6 +72,7 @@
                         <th class="p-4">កូដបុគ្គលិក</th>
                         <th class="p-4">ឈ្មោះបុគ្គលិក</th>
                         <th class="p-4">ដេប៉ាតឺម៉ង់</th>
+                        <th class="p-4 text-center">ប្រភេទការងារ</th>
                         <th class="p-4">តួនាទី</th>
                         <th class="p-4 text-center">ស្ថានភាព</th>
                         <th class="p-4 text-right">សកម្មភាព</th>
@@ -86,6 +97,21 @@
                                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs">
                                     {{ $user->department?->name ?? 'មិនទាន់កំណត់' }}
                                 </span>
+                            </td>
+                            <td class="p-4 text-center whitespace-nowrap">
+                                @if($user->employment_type === 'PART_TIME')
+                                    <span class="px-2.5 py-1 text-xs rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                        🟡 ក្រៅម៉ោង
+                                    </span>
+                                @elseif($user->employment_type === 'INTERN')
+                                    <span class="px-2.5 py-1 text-xs rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        🟢 កម្មសិក្សា
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-1 text-xs rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                        🔵 ពេញម៉ោង
+                                    </span>
+                                @endif
                             </td>
                             <td class="p-4">
                                 <span class="px-2.5 py-1 text-xs rounded-full font-bold {{ $user->isStaff() ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-purple-50 text-purple-700 border border-purple-200' }}">

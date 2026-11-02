@@ -148,7 +148,7 @@
     <!-- Advanced Filter & Search Bar -->
     <div class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs">
         <form method="GET" action="{{ route('admin.attendance.dashboard') }}"
-            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 text-xs font-medium">
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5 text-xs font-medium">
             <div>
                 <label class="block text-slate-600 mb-1 font-semibold">កាលបរិច្ឆេទ</label>
                 <input type="date" name="date" value="{{ $selectedDate }}"
@@ -164,6 +164,16 @@
                         {{ $dept->name }}
                     </option>
                     @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-slate-600 mb-1 font-semibold">ប្រភេទការងារ</label>
+                <select name="employment_type"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-blue-500">
+                    <option value="">-- ទាំងអស់ --</option>
+                    <option value="FULL_TIME" {{ $employmentType === 'FULL_TIME' ? 'selected' : '' }}>🔵 ពេញម៉ោង</option>
+                    <option value="PART_TIME" {{ $employmentType === 'PART_TIME' ? 'selected' : '' }}>🟡 ក្រៅម៉ោង</option>
+                    <option value="INTERN" {{ $employmentType === 'INTERN' ? 'selected' : '' }}>🟢 កម្មសិក្សា</option>
                 </select>
             </div>
             <div>
@@ -228,7 +238,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($recordsData as $item)
                     <tr class="hover:bg-slate-50/80 transition">
-                        <!-- Staff Info Column with Avatar Initials -->
+                        <!-- Staff Info Column with Avatar Initials & Employment Badge -->
                         <td class="p-4">
                             <div class="flex items-center space-x-3">
                                 <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs flex-shrink-0">
@@ -236,7 +246,16 @@
                                 </div>
                                 <div>
                                     <div class="font-bold text-slate-800">{{ $item->staff->name }}</div>
-                                    <div class="text-[11px] text-slate-400 font-mono">{{ $item->staff->employee_code }}</div>
+                                    <div class="flex items-center gap-1.5 mt-0.5">
+                                        <span class="text-[11px] text-slate-400 font-mono">{{ $item->staff->employee_code }}</span>
+                                        @if($item->staff->employment_type === 'FULL_TIME')
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">ពេញម៉ោង</span>
+                                        @elseif($item->staff->employment_type === 'PART_TIME')
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">ក្រៅម៉ោង</span>
+                                        @elseif($item->staff->employment_type === 'INTERN')
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">កម្មសិក្សា</span>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
                         </td>
@@ -250,37 +269,45 @@
 
                         <!-- វេនព្រឹក -->
                         <td class="p-4 text-center">
-                            @if ($item->morning)
-                            <div class="text-xs font-mono font-medium">
-                                <span class="text-emerald-700 font-bold">{{ $item->morning->check_in_time ? substr($item->morning->check_in_time, 0, 5) : '--:--' }}</span>
-                                <span class="text-slate-300 mx-1">→</span>
-                                <span class="text-slate-700">{{ $item->morning->check_out_time ? substr($item->morning->check_out_time, 0, 5) : '--:--' }}</span>
-                            </div>
-                            @if ($item->morning->late_minutes > 0)
-                            <span class="inline-block mt-1 text-[10px] text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-                                យឺត {{ $item->morning->late_minutes }}mn
-                            </span>
-                            @endif
+                            @if (!$item->has_morning_schedule)
+                                <span class="inline-block text-[10px] text-slate-400 font-medium px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200">
+                                    N/A (ក្រៅកាលវិភាគ)
+                                </span>
+                            @elseif ($item->morning)
+                                <div class="text-xs font-mono font-medium">
+                                    <span class="text-emerald-700 font-bold">{{ $item->morning->check_in_time ? substr($item->morning->check_in_time, 0, 5) : '--:--' }}</span>
+                                    <span class="text-slate-300 mx-1">→</span>
+                                    <span class="text-slate-700">{{ $item->morning->check_out_time ? substr($item->morning->check_out_time, 0, 5) : '--:--' }}</span>
+                                </div>
+                                @if ($item->morning->late_minutes > 0)
+                                <span class="inline-block mt-1 text-[10px] text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                                    យឺត {{ $item->morning->late_minutes }}mn
+                                </span>
+                                @endif
                             @else
-                            <span class="text-xs text-slate-300 font-mono">--:--</span>
+                                <span class="text-xs text-slate-300 font-mono">--:--</span>
                             @endif
                         </td>
 
                         <!-- វេនរសៀល -->
                         <td class="p-4 text-center">
-                            @if ($item->afternoon)
-                            <div class="text-xs font-mono font-medium">
-                                <span class="text-emerald-700 font-bold">{{ $item->afternoon->check_in_time ? substr($item->afternoon->check_in_time, 0, 5) : '--:--' }}</span>
-                                <span class="text-slate-300 mx-1">→</span>
-                                <span class="text-slate-700">{{ $item->afternoon->check_out_time ? substr($item->afternoon->check_out_time, 0, 5) : '--:--' }}</span>
-                            </div>
-                            @if ($item->afternoon->late_minutes > 0)
-                            <span class="inline-block mt-1 text-[10px] text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-                                យឺត {{ $item->afternoon->late_minutes }}mn
-                            </span>
-                            @endif
+                            @if (!$item->has_afternoon_schedule)
+                                <span class="inline-block text-[10px] text-slate-400 font-medium px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200">
+                                    N/A (ក្រៅកាលវិភាគ)
+                                </span>
+                            @elseif ($item->afternoon)
+                                <div class="text-xs font-mono font-medium">
+                                    <span class="text-emerald-700 font-bold">{{ $item->afternoon->check_in_time ? substr($item->afternoon->check_in_time, 0, 5) : '--:--' }}</span>
+                                    <span class="text-slate-300 mx-1">→</span>
+                                    <span class="text-slate-700">{{ $item->afternoon->check_out_time ? substr($item->afternoon->check_out_time, 0, 5) : '--:--' }}</span>
+                                </div>
+                                @if ($item->afternoon->late_minutes > 0)
+                                <span class="inline-block mt-1 text-[10px] text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                                    យឺត {{ $item->afternoon->late_minutes }}mn
+                                </span>
+                                @endif
                             @else
-                            <span class="text-xs text-slate-300 font-mono">--:--</span>
+                                <span class="text-xs text-slate-300 font-mono">--:--</span>
                             @endif
                         </td>
 
@@ -389,6 +416,17 @@
                     @foreach ($departments as $dept)
                     <option value="{{ $dept->id }}">{{ $dept->name }}</option>
                     @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1">ប្រភេទការងារ</label>
+                <select name="employment_type"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 bg-slate-50 font-medium">
+                    <option value="">-- ទាំងអស់ --</option>
+                    <option value="FULL_TIME">🔵 ពេញម៉ោង (Full-Time)</option>
+                    <option value="PART_TIME">🟡 ក្រៅម៉ោង (Part-Time)</option>
+                    <option value="INTERN">🟢 កម្មសិក្សា (Intern)</option>
                 </select>
             </div>
 

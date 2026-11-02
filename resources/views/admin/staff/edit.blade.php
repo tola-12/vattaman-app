@@ -79,10 +79,18 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ប្រភេទការងារ *</label>
+                    <select name="employment_type" required class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500 font-semibold">
+                        <option value="FULL_TIME" {{ old('employment_type', $staff->employment_type) === 'FULL_TIME' ? 'selected' : '' }}>🔵 ពេញម៉ោង (Full-Time)</option>
+                        <option value="PART_TIME" {{ old('employment_type', $staff->employment_type) === 'PART_TIME' ? 'selected' : '' }}>🟡 ក្រៅម៉ោង (Part-Time)</option>
+                        <option value="INTERN" {{ old('employment_type', $staff->employment_type) === 'INTERN' ? 'selected' : '' }}>🟢 កម្មសិក្សា (Intern)</option>
+                    </select>
+                </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">កាលវិភាគការងារ *</label>
-                    <select name="work_schedule_id" required class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500">
+                    <select name="work_schedule_id" required class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500 font-semibold">
                         @foreach($schedules as $schedule)
                             <option value="{{ $schedule->id }}" {{ (old('work_schedule_id', $currentSchedule?->work_schedule_id) == $schedule->id) ? 'selected' : '' }}>{{ $schedule->name }}</option>
                         @endforeach

@@ -64,9 +64,9 @@ class InitialSystemSeeder extends Seeder
         $admDept = Department::create(['name' => 'រដ្ឋបាល និងហិរញ្ញវត្ថុ', 'code' => 'ADM']);
         $eduDept = Department::create(['name' => 'ផ្នែកអប់រំ និងបណ្តុះបណ្តាល', 'code' => 'EDU']);
 
-        // ៤. បង្កើត Standard Work Schedule របស់ FLC (ចន្ទ - សុក្រ, ៤ ដង/ថ្ងៃ)[cite: 4, 7, 10]
+        // ៤. បង្កើត Work Schedules របស់ FLC (Full-Time, Part-Time ព្រឹក, Part-Time រសៀល)[cite: 4, 7, 10]
         $schedule = WorkSchedule::create([
-            'name' => 'FLC Standard Schedule (Mon-Fri)',
+            'name' => 'FLC Standard Full-Time (Mon-Fri 08:00-12:00 & 14:00-18:00)',
             'is_active' => true,
         ]);
 
@@ -83,6 +83,34 @@ class InitialSystemSeeder extends Seeder
         // Session រសៀល៖ 14:00 - 18:00 (Scan window: 13:30 - 18:30)[cite: 4, 10]
         WorkScheduleSession::create([
             'work_schedule_id' => $schedule->id,
+            'session_type' => 'AFTERNOON',
+            'start_time' => '14:00:00',
+            'end_time' => '18:00:00',
+            'scan_start_time' => '13:30:00',
+            'scan_end_time' => '18:30:00',
+        ]);
+
+        // Part-Time Morning Schedule (តែវេនព្រឹក)
+        $partTimeMorning = WorkSchedule::create([
+            'name' => 'FLC Part-Time វេនព្រឹក (Mon-Fri 08:00 - 12:00)',
+            'is_active' => true,
+        ]);
+        WorkScheduleSession::create([
+            'work_schedule_id' => $partTimeMorning->id,
+            'session_type' => 'MORNING',
+            'start_time' => '08:00:00',
+            'end_time' => '12:00:00',
+            'scan_start_time' => '07:30:00',
+            'scan_end_time' => '12:30:00',
+        ]);
+
+        // Part-Time Afternoon Schedule (តែវេនរសៀល)
+        $partTimeAfternoon = WorkSchedule::create([
+            'name' => 'FLC Part-Time វេនរសៀល (Mon-Fri 14:00 - 18:00)',
+            'is_active' => true,
+        ]);
+        WorkScheduleSession::create([
+            'work_schedule_id' => $partTimeAfternoon->id,
             'session_type' => 'AFTERNOON',
             'start_time' => '14:00:00',
             'end_time' => '18:00:00',

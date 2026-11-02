@@ -16,6 +16,7 @@ class AttendanceDashboardController extends Controller
         // យកកាលបរិច្ឆេទដែលបានជ្រើសរើស ឬថ្ងៃនេះជាលំនាំដើម (Asia/Phnom_Penh)
         $selectedDate = $request->input('date', Carbon::now('Asia/Phnom_Penh')->toDateString());
         $departmentId = $request->input('department_id');
+        $employmentType = $request->input('employment_type');
         $statusFilter = $request->input('status');
         $search = $request->input('search');
 
@@ -24,12 +25,16 @@ class AttendanceDashboardController extends Controller
             ->whereHas('role', function ($q) {
                 $q->where('name', 'staff');
             })
-            ->with(['department', 'attendanceRecords' => function ($query) use ($selectedDate) {
+            ->with(['department', 'scheduleAssignments.workSchedule.sessions', 'attendanceRecords' => function ($query) use ($selectedDate) {
                 $query->where('attendance_date', $selectedDate)->with('sessions');
             }]);
 
         if ($departmentId) {
             $staffQuery->where('department_id', $departmentId);
+        }
+
+        if ($employmentType) {
+            $staffQuery->where('employment_type', $employmentType);
         }
 
         if ($search) {
@@ -48,10 +53,23 @@ class AttendanceDashboardController extends Controller
         $onTimeCount = 0;
         $incompleteOrAbsentCount = 0;
 
-        $recordsData = $allStaff->map(function ($staff) use (&$presentCount, &$lateCount, &$onTimeCount, &$incompleteOrAbsentCount) {
+        $recordsData = $allStaff->map(function ($staff) use ($selectedDate, &$presentCount, &$lateCount, &$onTimeCount, &$incompleteOrAbsentCount) {
             $record = $staff->attendanceRecords->first();
             $morningSession = $record?->sessions->where('session_type', 'MORNING')->first();
             $afternoonSession = $record?->sessions->where('session_type', 'AFTERNOON')->first();
+
+            // កំណត់កាលវិភាគការងាររបស់បុគ្គលិកជាក់ស្តែងសម្រាប់ថ្ងៃនេះ
+            $assignment = $staff->scheduleAssignments
+                ->where('effective_date', '<=', $selectedDate)
+                ->filter(function ($a) use ($selectedDate) {
+                    return is_null($a->end_date) || $a->end_date >= $selectedDate;
+                })
+                ->sortByDesc('effective_date')
+                ->first();
+
+            $schedule = $assignment?->workSchedule;
+            $hasMorningSchedule = $schedule ? $schedule->sessions->contains('session_type', 'MORNING') : true;
+            $hasAfternoonSchedule = $schedule ? $schedule->sessions->contains('session_type', 'AFTERNOON') : true;
 
             $status = 'ABSENT';
             $totalLate = $record ? $record->total_late_minutes : 0;
@@ -83,6 +101,8 @@ class AttendanceDashboardController extends Controller
                 'record' => $record,
                 'morning' => $morningSession,
                 'afternoon' => $afternoonSession,
+                'has_morning_schedule' => $hasMorningSchedule,
+                'has_afternoon_schedule' => $hasAfternoonSchedule,
                 'status' => $status,
                 'total_late' => $totalLate,
             ];
@@ -102,6 +122,7 @@ class AttendanceDashboardController extends Controller
             'departments',
             'selectedDate',
             'departmentId',
+            'employmentType',
             'statusFilter',
             'search',
             'totalStaffCount',
@@ -117,13 +138,17 @@ class AttendanceDashboardController extends Controller
         $startDate = $request->input('start_date', now('Asia/Phnom_Penh')->startOfMonth()->toDateString());
         $endDate = $request->input('end_date', now('Asia/Phnom_Penh')->toDateString());
         $departmentId = $request->input('department_id');
+        $employmentType = $request->input('employment_type');
 
         // ទាញយកទិន្នន័យវត្តមានតាមចន្លោះកាលបរិច្ឆេទ
         $query = AttendanceRecord::with(['user.department', 'sessions'])
             ->whereBetween('attendance_date', [$startDate, $endDate])
-            ->whereHas('user', function ($q) use ($departmentId) {
+            ->whereHas('user', function ($q) use ($departmentId, $employmentType) {
                 if ($departmentId) {
                     $q->where('department_id', $departmentId);
+                }
+                if ($employmentType) {
+                    $q->where('employment_type', $employmentType);
                 }
             })
             ->orderBy('attendance_date', 'asc');
@@ -150,6 +175,7 @@ class AttendanceDashboardController extends Controller
                 'កូដបុគ្គលិក',
                 'ឈ្មោះបុគ្គលិក',
                 'ដេប៉ាតឺម៉ង់',
+                'ប្រភេទការងារ',
                 'ព្រឹក ចូល',
                 'ព្រឹក ចេញ',
                 'ព្រឹក យឺត (នាទី)',
@@ -181,6 +207,7 @@ class AttendanceDashboardController extends Controller
                         $record->user?->employee_code ?? 'N/A',
                         $record->user?->name ?? 'N/A',
                         $record->user?->department?->name ?? 'N/A',
+                        $record->user?->employment_type_khmer ?? 'N/A',
                         $morning?->check_in_time ?? '--:--',
                         $morning?->check_out_time ?? '--:--',
                         $morning?->late_minutes ?? 0,
@@ -211,6 +238,7 @@ class AttendanceDashboardController extends Controller
 
         [$year, $month] = explode('-', $selectedMonth);
         $departmentId = $request->input('department_id');
+        $employmentType = $request->input('employment_type');
 
         $staffQuery = User::where('is_active', true)
             ->whereHas('role', fn ($q) => $q->where('name', 'staff'))
@@ -221,6 +249,10 @@ class AttendanceDashboardController extends Controller
 
         if ($departmentId) {
             $staffQuery->where('department_id', $departmentId);
+        }
+
+        if ($employmentType) {
+            $staffQuery->where('employment_type', $employmentType);
         }
 
         $staffMembers = $staffQuery->orderBy('name', 'asc')->get();
@@ -261,7 +293,8 @@ class AttendanceDashboardController extends Controller
             'selectedDepartment',
             'selectedMonth',
             'monthCarbon',
-            'departmentId'
+            'departmentId',
+            'employmentType'
         ));
     }
 }
