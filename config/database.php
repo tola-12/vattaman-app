@@ -64,6 +64,13 @@ return [
                     if (! empty($envCa) && file_exists($envCa)) {
                         return $envCa;
                     }
+
+                    // Do not force SSL on local connections
+                    $host = env('DB_HOST', '');
+                    if (in_array($host, ['127.0.0.1', 'localhost', '::1', ''], true)) {
+                        return null;
+                    }
+
                     if (file_exists(base_path('config/cacert.pem'))) {
                         return base_path('config/cacert.pem');
                     }
@@ -99,6 +106,13 @@ return [
                     if (! empty($envCa) && file_exists($envCa)) {
                         return $envCa;
                     }
+
+                    // Do not force SSL on local connections
+                    $host = env('DB_HOST', '');
+                    if (in_array($host, ['127.0.0.1', 'localhost', '::1', ''], true)) {
+                        return null;
+                    }
+
                     if (file_exists(base_path('config/cacert.pem'))) {
                         return base_path('config/cacert.pem');
                     }
