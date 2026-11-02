@@ -6,10 +6,10 @@
 <div class="space-y-6">
 
     @php
-        $currentCarbonDate = \Carbon\Carbon::parse($selectedDate, 'Asia/Phnom_Penh');
-        $prevDate = $currentCarbonDate->copy()->subDay()->toDateString();
-        $nextDate = $currentCarbonDate->copy()->addDay()->toDateString();
-        $isToday = $selectedDate === now('Asia/Phnom_Penh')->toDateString();
+    $currentCarbonDate = \Carbon\Carbon::parse($selectedDate, 'Asia/Phnom_Penh');
+    $prevDate = $currentCarbonDate->copy()->subDay()->toDateString();
+    $nextDate = $currentCarbonDate->copy()->addDay()->toDateString();
+    $isToday = $selectedDate === now('Asia/Phnom_Penh')->toDateString();
     @endphp
 
     <!-- Dashboard Hero Header -->
@@ -27,7 +27,7 @@
 
         <!-- Quick Date Navigator & Action Buttons -->
         <div class="flex flex-wrap items-center gap-2.5 relative z-10 w-full sm:w-auto">
-            
+
             <!-- Date Navigator Buttons -->
             <div class="bg-white/15 backdrop-blur-md p-1 rounded-2xl border border-white/20 flex items-center space-x-1 text-xs">
                 <a href="?date={{ $prevDate }}{{ $departmentId ? '&department_id='.$departmentId : '' }}"
@@ -66,7 +66,7 @@
             </a>
 
             <!-- Kiosk Button -->
-            <a href="{{ route('admin.qr.kiosk') }}" target="_blank"
+            <!-- <a href="{{ route('admin.qr.kiosk') }}" target="_blank"
                 class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-2xl shadow-md transition flex items-center space-x-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -74,13 +74,13 @@
                     </path>
                 </svg>
                 <span>បើកផ្ទាំង Office QR Kiosk</span>
-            </a>
+            </a> -->
         </div>
     </div>
 
     <!-- Live Metric Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        
+
         <!-- Card 1: បុគ្គលិកសរុប -->
         <div class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs flex items-center justify-between">
             <div>
@@ -160,8 +160,9 @@
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-blue-500">
                     <option value="">-- ទាំងអស់ --</option>
                     @foreach ($departments as $dept)
-                        <option value="{{ $dept->id }}" {{ $departmentId == $dept->id ? 'selected' : '' }}>
-                            {{ $dept->name }}</option>
+                    <option value="{{ $dept->id }}" {{ $departmentId == $dept->id ? 'selected' : '' }}>
+                        {{ $dept->name }}
+                    </option>
                     @endforeach
                 </select>
             </div>
@@ -226,121 +227,121 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($recordsData as $item)
-                        <tr class="hover:bg-slate-50/80 transition">
-                            <!-- Staff Info Column with Avatar Initials -->
-                            <td class="p-4">
-                                <div class="flex items-center space-x-3">
-                                    <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs flex-shrink-0">
-                                        {{ mb_substr($item->staff->name, 0, 1) }}
-                                    </div>
-                                    <div>
-                                        <div class="font-bold text-slate-800">{{ $item->staff->name }}</div>
-                                        <div class="text-[11px] text-slate-400 font-mono">{{ $item->staff->employee_code }}</div>
-                                    </div>
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <!-- Staff Info Column with Avatar Initials -->
+                        <td class="p-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs flex-shrink-0">
+                                    {{ mb_substr($item->staff->name, 0, 1) }}
                                 </div>
-                            </td>
+                                <div>
+                                    <div class="font-bold text-slate-800">{{ $item->staff->name }}</div>
+                                    <div class="text-[11px] text-slate-400 font-mono">{{ $item->staff->employee_code }}</div>
+                                </div>
+                            </div>
+                        </td>
 
-                            <!-- Department -->
-                            <td class="p-4 text-slate-600 text-xs">
-                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-medium text-slate-700">
-                                    {{ $item->staff->department?->name ?? 'មិនទាន់កំណត់' }}
-                                </span>
-                            </td>
+                        <!-- Department -->
+                        <td class="p-4 text-slate-600 text-xs">
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-medium text-slate-700">
+                                {{ $item->staff->department?->name ?? 'មិនទាន់កំណត់' }}
+                            </span>
+                        </td>
 
-                            <!-- វេនព្រឹក -->
-                            <td class="p-4 text-center">
-                                @if ($item->morning)
-                                    <div class="text-xs font-mono font-medium">
-                                        <span class="text-emerald-700 font-bold">{{ $item->morning->check_in_time ? substr($item->morning->check_in_time, 0, 5) : '--:--' }}</span>
-                                        <span class="text-slate-300 mx-1">→</span>
-                                        <span class="text-slate-700">{{ $item->morning->check_out_time ? substr($item->morning->check_out_time, 0, 5) : '--:--' }}</span>
-                                    </div>
-                                    @if ($item->morning->late_minutes > 0)
-                                        <span class="inline-block mt-1 text-[10px] text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-                                            យឺត {{ $item->morning->late_minutes }}mn
-                                        </span>
-                                    @endif
-                                @else
-                                    <span class="text-xs text-slate-300 font-mono">--:--</span>
-                                @endif
-                            </td>
+                        <!-- វេនព្រឹក -->
+                        <td class="p-4 text-center">
+                            @if ($item->morning)
+                            <div class="text-xs font-mono font-medium">
+                                <span class="text-emerald-700 font-bold">{{ $item->morning->check_in_time ? substr($item->morning->check_in_time, 0, 5) : '--:--' }}</span>
+                                <span class="text-slate-300 mx-1">→</span>
+                                <span class="text-slate-700">{{ $item->morning->check_out_time ? substr($item->morning->check_out_time, 0, 5) : '--:--' }}</span>
+                            </div>
+                            @if ($item->morning->late_minutes > 0)
+                            <span class="inline-block mt-1 text-[10px] text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                                យឺត {{ $item->morning->late_minutes }}mn
+                            </span>
+                            @endif
+                            @else
+                            <span class="text-xs text-slate-300 font-mono">--:--</span>
+                            @endif
+                        </td>
 
-                            <!-- វេនរសៀល -->
-                            <td class="p-4 text-center">
-                                @if ($item->afternoon)
-                                    <div class="text-xs font-mono font-medium">
-                                        <span class="text-emerald-700 font-bold">{{ $item->afternoon->check_in_time ? substr($item->afternoon->check_in_time, 0, 5) : '--:--' }}</span>
-                                        <span class="text-slate-300 mx-1">→</span>
-                                        <span class="text-slate-700">{{ $item->afternoon->check_out_time ? substr($item->afternoon->check_out_time, 0, 5) : '--:--' }}</span>
-                                    </div>
-                                    @if ($item->afternoon->late_minutes > 0)
-                                        <span class="inline-block mt-1 text-[10px] text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-                                            យឺត {{ $item->afternoon->late_minutes }}mn
-                                        </span>
-                                    @endif
-                                @else
-                                    <span class="text-xs text-slate-300 font-mono">--:--</span>
-                                @endif
-                            </td>
+                        <!-- វេនរសៀល -->
+                        <td class="p-4 text-center">
+                            @if ($item->afternoon)
+                            <div class="text-xs font-mono font-medium">
+                                <span class="text-emerald-700 font-bold">{{ $item->afternoon->check_in_time ? substr($item->afternoon->check_in_time, 0, 5) : '--:--' }}</span>
+                                <span class="text-slate-300 mx-1">→</span>
+                                <span class="text-slate-700">{{ $item->afternoon->check_out_time ? substr($item->afternoon->check_out_time, 0, 5) : '--:--' }}</span>
+                            </div>
+                            @if ($item->afternoon->late_minutes > 0)
+                            <span class="inline-block mt-1 text-[10px] text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                                យឺត {{ $item->afternoon->late_minutes }}mn
+                            </span>
+                            @endif
+                            @else
+                            <span class="text-xs text-slate-300 font-mono">--:--</span>
+                            @endif
+                        </td>
 
-                            <!-- នាទីយឺតសរុប -->
-                            <td class="p-4 text-center font-mono">
-                                @if ($item->total_late > 0)
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-50 text-rose-600 border border-rose-200">
-                                        {{ $item->total_late }} នាទី
-                                    </span>
-                                @else
-                                    <span class="text-slate-400 font-medium">0</span>
-                                @endif
-                            </td>
+                        <!-- នាទីយឺតសរុប -->
+                        <td class="p-4 text-center font-mono">
+                            @if ($item->total_late > 0)
+                            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-50 text-rose-600 border border-rose-200">
+                                {{ $item->total_late }} នាទី
+                            </span>
+                            @else
+                            <span class="text-slate-400 font-medium">0</span>
+                            @endif
+                        </td>
 
-                            <!-- ស្ថានភាព Status Badges -->
-                            <td class="p-4 text-center">
-                                @if ($item->status === 'ON_TIME')
-                                    <span class="px-3 py-1 text-xs rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        ✓ មកទាន់ពេល
-                                    </span>
-                                @elseif($item->status === 'LATE')
-                                    <span class="px-3 py-1 text-xs rounded-full font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                        ⚠ មកយឺត
-                                    </span>
-                                @elseif($item->status === 'INCOMPLETE')
-                                    <span class="px-3 py-1 text-xs rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                        ⚡ មិនពេញលេញ
-                                    </span>
-                                @elseif($item->status === 'EXCUSED')
-                                    <span class="px-3 py-1 text-xs rounded-full font-bold bg-sky-50 text-sky-700 border border-sky-200">
-                                        📋 សុំច្បាប់
-                                    </span>
-                                @elseif($item->status === 'ABSENT')
-                                    <span class="px-3 py-1 text-xs rounded-full font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                                        ✕ អវត្តមាន
-                                    </span>
-                                @else
-                                    <span class="px-3 py-1 text-xs rounded-full font-medium bg-slate-100 text-slate-500 border border-slate-200">
-                                        មិនទាន់ស្កេន
-                                    </span>
-                                @endif
-                            </td>
+                        <!-- ស្ថានភាព Status Badges -->
+                        <td class="p-4 text-center">
+                            @if ($item->status === 'ON_TIME')
+                            <span class="px-3 py-1 text-xs rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                ✓ មកទាន់ពេល
+                            </span>
+                            @elseif($item->status === 'LATE')
+                            <span class="px-3 py-1 text-xs rounded-full font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                ⚠ មកយឺត
+                            </span>
+                            @elseif($item->status === 'INCOMPLETE')
+                            <span class="px-3 py-1 text-xs rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                ⚡ មិនពេញលេញ
+                            </span>
+                            @elseif($item->status === 'EXCUSED')
+                            <span class="px-3 py-1 text-xs rounded-full font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                                📋 សុំច្បាប់
+                            </span>
+                            @elseif($item->status === 'ABSENT')
+                            <span class="px-3 py-1 text-xs rounded-full font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                ✕ អវត្តមាន
+                            </span>
+                            @else
+                            <span class="px-3 py-1 text-xs rounded-full font-medium bg-slate-100 text-slate-500 border border-slate-200">
+                                មិនទាន់ស្កេន
+                            </span>
+                            @endif
+                        </td>
 
-                            <!-- Action Button: Manual Adjustment -->
-                            <td class="p-4 text-right">
-                                <button type="button"
-                                    onclick="openAdjustModal({{ $item->staff->id }}, '{{ addslashes($item->staff->name) }}', '{{ $selectedDate }}')"
-                                    class="px-3 py-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-xl transition">
-                                    កែសម្រួល
-                                </button>
-                            </td>
-                        </tr>
+                        <!-- Action Button: Manual Adjustment -->
+                        <td class="p-4 text-right">
+                            <button type="button"
+                                onclick="openAdjustModal({{ $item->staff->id }}, '{{ addslashes($item->staff->name) }}', '{{ $selectedDate }}')"
+                                class="px-3 py-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-xl transition">
+                                កែសម្រួល
+                            </button>
+                        </td>
+                    </tr>
                     @empty
-                        <tr>
-                            <td colspan="7" class="p-12 text-center text-slate-400">
-                                <svg class="w-12 h-12 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                                </svg>
-                                <p class="text-sm font-medium">មិនមានទិន្នន័យវត្តមានសម្រាប់កាលបរិច្ឆេទនេះឡើយ។</p>
-                            </td>
-                        </tr>
+                    <tr>
+                        <td colspan="7" class="p-12 text-center text-slate-400">
+                            <svg class="w-12 h-12 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <p class="text-sm font-medium">មិនមានទិន្នន័យវត្តមានសម្រាប់កាលបរិច្ឆេទនេះឡើយ។</p>
+                        </td>
+                    </tr>
                     @endforelse
                 </tbody>
             </table>
@@ -386,7 +387,7 @@
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 bg-slate-50 font-medium">
                     <option value="">-- គ្រប់ដេប៉ាតឺម៉ង់ទាំងអស់ --</option>
                     @foreach ($departments as $dept)
-                        <option value="{{ $dept->id }}">{{ $dept->name }}</option>
+                    <option value="{{ $dept->id }}">{{ $dept->name }}</option>
                     @endforeach
                 </select>
             </div>
