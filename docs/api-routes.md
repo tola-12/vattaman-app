@@ -1,6 +1,6 @@
 # បញ្ជី Routes និងសិទ្ធិចូលប្រើប្រាស់ (API & Route Registry)
 
-ឯកសារនេះបង្ហាញពីបញ្ជី Routes ទាំងអស់នៅក្នុង [routes/web.php](file:///Users/mac/Projects/flc-attendance-system/routes/web.php), Controller Actions, HTTP Methods, Middleware, និងសិទ្ធិ Role ដែលអនុញ្ញាតឱ្យចូលប្រើប្រាស់។
+ឯកសារនេះបង្ហាញពីបញ្ជី Routes ទាំងអស់នៅក្នុង [routes/web.php](file:///Users/mac/Projects/vattaman-app/routes/web.php), Controller Actions, HTTP Methods, Middleware, និងសិទ្ធិ Role ដែលអនុញ្ញាតឱ្យចូលប្រើប្រាស់។
 
 ---
 
@@ -8,9 +8,9 @@
 
 | Method | URI | Route Name | Controller Action | Middleware | ការពិពណ៌នា |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/` | `login` | `AuthController@showLogin` | `guest` | បង្ហាញផ្ទាំង Login |
-| `POST` | `/` | - | `AuthController@login` | `guest` | ដំណើរការ Login ផ្ទៀងផ្ទាត់គណនី |
-| `POST` | `/login` | - | `AuthController@login` | `guest` | Alias សម្រាប់ Login Form submission |
+| `GET` | `/` | `home` | Closure (redirect បើ login រួច, ឬបង្ហាញ `welcome`) | - | ទំព័រដើម (`staff` $\rightarrow$ `staff.dashboard`, admin $\rightarrow$ `admin.attendance.dashboard`) |
+| `GET` | `/login` | `login` | `AuthController@showLogin` | `guest` | បង្ហាញផ្ទាំង Login |
+| `POST` | `/login` | - | `AuthController@login` | `guest` | ដំណើរការ Login ផ្ទៀងផ្ទាត់គណនី |
 
 ---
 
@@ -55,13 +55,18 @@
 | `GET` | `/admin/qr/active-token` | `admin.qr.active-token` | `QrAttendanceController@getActiveToken` | ទាញយក Token ថ្មីរៀងរាល់ 30 វិនាទីសម្រាប់ Kiosk |
 | `GET` | `/admin/audit-logs` | `admin.audit-logs.index` | `AuditLogController@index` | មើលកំណត់ត្រាសវនកម្មរាល់ការកែប្រែទិន្នន័យ |
 | `GET` | `/admin/settings` | `admin.settings.index` | `SettingController@index` | ទម្រង់កែប្រែ System Settings |
-| `PUT` | `/admin/settings` | `admin.settings.update` | `SettingController@update` | រក្សាទុកការកំណត់ប្រព័ន្ធ (Threshold, Rotation) |
+| `PUT` | `/admin/settings` | `admin.settings.update` | `SettingController@update` | រក្សាទុកការកំណត់ប្រព័ន្ធ (Threshold, Rotation) ជាមួយ Audit Log (`old_values`/`new_values`) |
+| `GET` | `/admin/schedules` | `admin.schedules.index` | `WorkScheduleController@index` | បញ្ជីកាលវិភាគម៉ោងធ្វើការ និងបុគ្គលិក |
+| `POST` | `/admin/schedules` | `admin.schedules.store` | `WorkScheduleController@store` | បង្កើតកាលវិភាគថ្មី (validate `H:i` & order, auto-calc scan window ±30m) |
+| `POST` | `/admin/schedules/assign` | `admin.schedules.assign` | `WorkScheduleController@assignToStaff` | កំណត់កាលវិភាគធ្វើការឱ្យបុគ្គលិក |
+| `PUT` | `/admin/profile/password` | `admin.profile.password` | `AdminProfileController@updatePassword` | ប្តូរពាក្យសម្ងាត់ Admin |
 
 ---
 
-## ៤. ដំណើរការ Logout
+## ៤. ដំណើរការ Logout & AI Chat (Authenticated)
 
 | Method | URI | Route Name | Controller Action | Middleware |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/logout` | `logout` | `AuthController@logout` | `auth` |
+| `POST` | `/logout` | `logout` | `AuthController@logout` | `auth` (CSRF protected — `GET /logout` ត្រូវបានដកចេញ) |
+| `POST` | `/ai/chat` | `ai.chat` | Closure (`VattamanAiService@ask`) | `auth`, `throttle:30,1` |
 

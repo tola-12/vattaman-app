@@ -1,6 +1,6 @@
 # លំហូរការងារប្រព័ន្ធ (System Workflows & Flows)
 
-ឯកសារនេះបង្ហាញពីលំហូរការងារសំខាន់ៗនៃប្រព័ន្ធ **FLC Attendance System** តាមរយៈដ្យាក្រាមលម្អិត និងការពន្យល់ជាជំហានៗ។
+ឯកសារនេះបង្ហាញពីលំហូរការងារសំខាន់ៗនៃប្រព័ន្ធ **Vattaman Attendance System** តាមរយៈដ្យាក្រាមលម្អិត និងការពន្យល់ជាជំហានៗ។
 
 ---
 
@@ -56,7 +56,7 @@ sequenceDiagram
 
 ## ២. ក្បួនគណនាយឺត និងកំណត់ស្ថានភាពវត្តមាន (Late Calculation - Mode B)
 
-ប្រព័ន្ធអនុវត្តក្បួន **Mode B (Flag after threshold)** ដែលជាការកំណត់ស្តង់ដាររបស់អង្គការ FLC៖
+ប្រព័ន្ធអនុវត្តក្បួន **Mode B (Flag after threshold)** ដែលជាការកំណត់ស្តង់ដាររបស់ប្រព័ន្ធ Vattaman៖
 
 ```mermaid
 flowchart TD
@@ -120,21 +120,49 @@ stateDiagram-v2
 ```
 
 ### ចំណុចសំខាន់នៃ Leave Sync:
-- នៅពេល Admin ចុច **Approve** ប្រព័ន្ធនឹងដំណើរការ Database Transaction ដើម្បីស្វែងរកកាលបរិច្ឆេទចាប់ពី `start_date` ដល់ `end_date` នៃច្បាប់សម្រាកនោះ។
-- ប្រសិនបើថ្ងៃនោះមិនទាន់មាន Record ទេ ប្រព័ន្ធនឹងបង្កើត `AttendanceRecord` ថ្មីដោយដាក់ `overall_status = 'EXCUSED'` និង `remarks = 'Approved Leave: {Reason}'` ភ្លាមៗ។ វិធីនេះធានាថាបុគ្គលិកដែលសុំច្បាប់អនុម័ត នឹងមិនត្រូវចាត់ទុកថា `ABSENT` (អវត្តមានឥតច្បាប់) ឡើយ។
+- នៅពេល Admin ចុច **Approve** ប្រព័ន្ធនឹងដំណើរការ Database Transaction ជាមួយ `lockForUpdate()` លើ `LeaveRequest` (ការពារ duplicate approval) និងកត់ត្រាកាលបរិច្ឆេទចាប់ពី `start_date` ដល់ `end_date` ដោយរំលងថ្ងៃចុងសប្តាហ៍ (Weekend)។
+- ប្រសិនបើថ្ងៃធ្វើការនោះមិនទាន់មាន Record ទេ ប្រព័ន្ធនឹងបង្កើត `AttendanceRecord` ថ្មីដោយដាក់ `overall_status = 'EXCUSED'` ហើយកត់ត្រា `AttendanceSession` (`MORNING` / `AFTERNOON`) និង `AuditLog` ក្នុង transaction តែមួយ។
+- សម្រាប់ច្បាប់កន្លះថ្ងៃ (`MORNING` / `AFTERNOON`), `overall_status` នឹងប្តូរទៅ `EXCUSED` លុះត្រាតែគ្រប់ session នៃថ្ងៃនោះសុទ្ធតែ `EXCUSED` ដែរ។
 
 ---
 
 ## ៤. លំហូរដំណើរការស្វ័យប្រវត្តិតាមម៉ោង (Scheduled Cron Jobs)
 
-ប្រព័ន្ធមាន Schedule Tasks ចំនួន ២ ដែលដំណើរការប្រចាំថ្ងៃក្នុង `routes/console.php`:
+ប្រព័ន្ធមាន Schedule Tasks ចំនួន ២ ដែលដំណើរការក្នុង `routes/console.php`:
 
 ```mermaid
 flowchart LR
-    Cron1["⏰ វេលាម៉ោង 19:00 ប្រចាំថ្ងៃ<br/>(Asia/Phnom_Penh)"] --> Cmd1["attendance:mark-absent<br/>(MarkDailyAbsentStaff)"]
-    Cmd1 --> Process1["ស្វែងរកបុគ្គលិកសកម្ម (active) ទាំងអស់<br/>ដែលគ្មានវត្តមាន និងគ្មានច្បាប់ EXCUSED ថ្ងៃនេះ<br/>រួចកត់ត្រា Status = 'ABSENT'"]
+    Cron1["⏰ វេលាម៉ោង 19:00 ចន្ទ–សុក្រ<br/>(Asia/Phnom_Penh)"] --> Cmd1["attendance:mark-absent<br/>(MarkDailyAbsentStaff)"]
+    Cmd1 --> Process1["preload វត្តមាន, ច្បាប់អនុម័ត, និង schedule<br/>ស្វែងរកបុគ្គលិកសកម្មដែលគ្មានវត្តមាន<br/>រួចកត់ត្រា Status = 'ABSENT' ឬ 'EXCUSED'"]
 
     Cron2["🌙 វេលាម៉ោង 00:00 ពាក់កណ្តាលអធ្រាត្រ<br/>(Asia/Phnom_Penh)"] --> Cmd2["qr:cleanup --days=1<br/>(CleanupExpiredQrTokens)"]
     Cmd2 --> Process2["លុប Dynamic QR Tokens ចាស់ៗ<br/>ដែលផុតកំណត់លើសពី 1 ថ្ងៃចេញពី DB<br/>ដើម្បីរក្សាទំហំ Database ឱ្យនៅតូច និងលឿន"]
+```
+
+---
+
+## ៥. លំហូរ Vattaman AI Assistant (`POST /ai/chat`)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as 👤 Staff / Admin
+    participant UI as 💬 AI Chatbot Component
+    participant Server as ⚙️ Route (throttle:30,1)
+    participant AI as 🤖 VattamanAiService
+    participant Gemini as ☁️ Gemini API (Optional)
+
+    User->>UI: វាយសំណួរអំពីវត្តមាន / ច្បាប់ / ម៉ោងយឺត
+    UI->>Server: POST /ai/chat (CSRF + message max:500)
+    Server->>AI: ask(user, message)
+    AI->>AI: បង្កើត Context តាម Role (Admin vs Staff)
+    alt មាន GEMINI_API_KEY (config services.gemini.key)
+        AI->>Gemini: ផ្ញើ prompt + context
+        Gemini-->>AI: ចម្លើយឆ្លាតវៃ (Khmer / English)
+    else គ្មាន API Key ឬ API fail
+        AI->>AI: Smart Fallback ពី Database Context ផ្ទាល់
+    end
+    AI-->>Server: reply
+    Server-->>UI: JSON { success: true, reply }
 ```
 
