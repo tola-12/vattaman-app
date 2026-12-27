@@ -17,6 +17,7 @@
 | **[4. កាតាឡុកមុខងារ (Features Inventory)](./features.md)** | Admin Dashboard, Staff Portal, Kiosk Display, Leave Management, Audit Logs |
 | **[5. ការដំឡើង និងដាក់ឱ្យដំណើរការ (Deployment)](./deployment.md)** | Local ServBay Setup, TiDB Cloud, Vercel Serverless, SSL CA & Troubleshooting |
 | **[6. បញ្ជី Routes & Permissions (API & Routes)](./api-routes.md)** | តារាង Route ទាំងអស់, HTTP Methods, Middleware, និងសិទ្ធិចូលប្រើប្រាស់ |
+| **[7. បច្ចុប្បន្នភាព & Smart HR Roadmap](./current-status.md)** | ស្ថិតិគម្រោង, មុខងារដែលមានរួច, គម្លាត & ផែនទីបង្ហាញផ្លូវទៅ Smart HR System |
 
 ---
 
