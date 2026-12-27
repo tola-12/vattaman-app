@@ -59,16 +59,13 @@ class AdminLayoutTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/dashboard');
 
         $response->assertOk();
-        $response->assertSee('FLC Admin');
+        $response->assertSee('សុខ ចាន់ដារា');
         $response->assertSee('វត្តមានបុគ្គលិក');
-        $response->assertSee('គ្រប់គ្រងបុគ្គលិក');
-        $response->assertSee('ដេប៉ាតឺម៉ង់');
-        $response->assertSee('ថ្ងៃបុណ្យជាតិ');
-        $response->assertSee('ស្ថិតិ');
-        $response->assertSee('របាយការណ៍');
-        $response->assertSee('តាមដានកិច្ចការ');
+        $response->assertSee('បញ្ជីបុគ្គលិក (Staff)');
+        $response->assertSee('សំណើសុំច្បាប់');
         $response->assertSee('សុខ ចាន់ដារា');
         $response->assertSee($adminRole->display_name);
         $response->assertSee('csrf-token');
+        $response->assertSee('Vattaman AI Assistant');
     }
 }

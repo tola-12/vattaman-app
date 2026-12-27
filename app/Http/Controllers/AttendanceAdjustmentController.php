@@ -80,15 +80,21 @@ class AttendanceAdjustmentController extends Controller
             $totalLate = $allSessions->sum('late_minutes');
             $hasLate = $allSessions->contains('session_status', 'LATE');
             $hasIncomplete = $allSessions->contains('session_status', 'INCOMPLETE');
+            $hasAbsent = $allSessions->contains('session_status', 'ABSENT');
+            $allExcused = $allSessions->isNotEmpty() && $allSessions->every(fn ($s) => $s->session_status === 'EXCUSED');
             $allAbsentOrExcused = $allSessions->isNotEmpty() && $allSessions->every(fn ($s) => in_array($s->session_status, ['ABSENT', 'EXCUSED']));
 
             $overallStatus = 'PRESENT';
-            if ($allAbsentOrExcused) {
+            if ($allExcused) {
+                $overallStatus = 'EXCUSED';
+            } elseif ($allAbsentOrExcused) {
                 $overallStatus = 'ABSENT';
             } elseif ($hasLate) {
                 $overallStatus = 'LATE';
             } elseif ($hasIncomplete) {
                 $overallStatus = 'INCOMPLETE';
+            } elseif ($hasAbsent) {
+                $overallStatus = 'ABSENT';
             }
 
             $record->update([

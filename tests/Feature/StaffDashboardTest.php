@@ -44,7 +44,7 @@ class StaffDashboardTest extends TestCase
         $response = $this->actingAs($staff)->get('/staff/dashboard');
 
         $response->assertOk();
-        $response->assertSee('ស្កេនវត្តមាន - FLC Staff');
+        $response->assertSee('ស្កេនវត្តមាន - Vattaman Staff');
         $response->assertSee('សុខ វិបុល');
         $response->assertSee('FLC-005');
         $response->assertSee('ម៉ាស៊ីនស្កេន QR Code');
@@ -136,6 +136,59 @@ class StaffDashboardTest extends TestCase
         $response->assertSee('ប្រវត្តិប្រចាំខែ');
         $response->assertSee('ជ្រើសរើសខែមើលវត្តមាន');
         $response->assertSee('● មកទាន់ពេល');
+        $response->assertSee('របាយការណ៍');
+        $response->assertSee('tabContentReport', false);
+    }
+
+    public function test_staff_dashboard_falls_back_for_invalid_month(): void
+    {
+        $staffRole = Role::where('name', 'staff')->first();
+        $department = Department::first();
+
+        $staff = User::factory()->create([
+            'role_id' => $staffRole->id,
+            'department_id' => $department->id,
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($staff)->get(route('staff.dashboard', [
+            'month' => '2026-99',
+        ]));
+
+        $response->assertOk();
+        $response->assertViewHas('selectedMonth', now('Asia/Phnom_Penh')->format('Y-m'));
+    }
+
+    public function test_staff_report_export_requires_authentication(): void
+    {
+        $response = $this->get(route('staff.report.export', ['month' => '2026-12']));
+
+        $response->assertRedirect(route('login'));
+    }
+
+    public function test_staff_can_export_monthly_report_as_csv(): void
+    {
+        $staffRole = Role::where('name', 'staff')->first();
+        $department = Department::first();
+        $staff = User::factory()->create([
+            'role_id' => $staffRole->id,
+            'department_id' => $department->id,
+            'is_active' => true,
+        ]);
+
+        AttendanceRecord::create([
+            'user_id' => $staff->id,
+            'attendance_date' => '2026-12-12',
+            'overall_status' => 'PRESENT',
+            'total_late_minutes' => 0,
+        ]);
+
+        $response = $this->actingAs($staff)->get(route('staff.report.export', [
+            'month' => '2026-12',
+        ]));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
     }
 
     public function test_staff_can_update_password_successfully(): void

@@ -92,11 +92,13 @@ class LeaveRequestFeatureTest extends TestCase
 
     public function test_admin_can_approve_leave_request_and_system_marks_attendance_as_excused(): void
     {
+        $weekday = now()->isWeekend() ? now()->nextWeekday()->toDateString() : now()->toDateString();
+
         $leave = LeaveRequest::create([
             'user_id' => $this->staff->id,
             'leave_type' => 'SICK',
-            'start_date' => now()->toDateString(),
-            'end_date' => now()->toDateString(),
+            'start_date' => $weekday,
+            'end_date' => $weekday,
             'session_type' => 'FULL_DAY',
             'reason' => 'ឈឺក្បាល',
             'status' => 'PENDING',

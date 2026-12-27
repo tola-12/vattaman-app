@@ -13,12 +13,13 @@
     <!-- iOS Safari Support -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="FLC Portal">
+    <meta name="apple-mobile-web-app-title" content="Vattaman Staff">
     <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
 
-    <title>ស្កេនវត្តមាន - FLC Staff</title>
+    <title>ស្កេនវត្តមាន - Vattaman Staff</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <!-- បណ្ណាល័យ HTML5 QR Scanner -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -84,11 +85,11 @@
                 <!-- Left: Brand / Logo -->
                 <div class="flex items-center space-x-3.5">
                     <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-700 via-blue-600 to-indigo-500 text-white font-extrabold flex items-center justify-center text-base shadow-md shadow-blue-500/25 tracking-wider">
-                        FLC
+                        V
                     </div>
                     <div>
                         <div class="flex items-center space-x-2">
-                            <span class="text-base font-bold text-slate-900 tracking-tight">FLC Workspace</span>
+                            <span class="text-base font-bold text-slate-900 tracking-tight">Vattaman Workspace</span>
                             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                                 Staff Portal
                             </span>
@@ -117,7 +118,7 @@
 
                 <!-- Right Actions: Scan Button & User Controls -->
                 <div class="flex items-center space-x-2.5">
-                    
+
                     <!-- KEY REQUEST: Scan Trigger Button (turns scanner ON via Modal) -->
                     <button type="button" onclick="openScannerModal()"
                         class="group relative inline-flex items-center justify-center space-x-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-md shadow-blue-500/25 transition-all duration-200 transform active:scale-95 focus:outline-hidden"
@@ -135,7 +136,7 @@
                     </button>
 
                     @if(auth()->user()->isHrAdmin() || auth()->user()->isSystemAdmin())
-                        <a href="{{ route('admin.dashboard') }}" 
+                        <a href="{{ route('admin.dashboard') }}"
                             class="hidden sm:inline-flex items-center px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-2xl transition"
                             title="ត្រឡប់ទៅកាន់ផ្ទាំងគ្រប់គ្រង Admin">
                             Admin
@@ -217,7 +218,7 @@
 
         <!-- NAVIGATION MENU BAR (ENHANCED MENU) -->
         <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs flex overflow-x-auto space-x-1 text-xs font-semibold no-scrollbar">
-            
+
             <button type="button" id="tabBtnOverview" onclick="switchTab('overview')"
                 class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2 flex-shrink-0 bg-blue-600 text-white shadow-xs">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -261,6 +262,14 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
                 <span>ប្រវត្តិវត្តមាន (History)</span>
+            </button>
+
+            <button type="button" id="tabBtnReport" onclick="switchTab('report')"
+                class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2 flex-shrink-0 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                របាយការណ៍
             </button>
 
         </div>
@@ -309,6 +318,8 @@
                                         <span class="text-rose-300">● យឺត ({{ $todayRecord->total_late_minutes }} នាទី)</span>
                                     @elseif($todayRecord->overall_status === 'EXCUSED')
                                         <span class="text-sky-300">● មានច្បាប់អនុញ្ញាត</span>
+                                    @elseif($todayRecord->overall_status === 'ABSENT')
+                                        <span class="text-rose-300">● អវត្តមាន</span>
                                     @else
                                         <span class="text-amber-300">● មិនទាន់បញ្ចប់</span>
                                     @endif
@@ -330,7 +341,7 @@
 
             <!-- Grid Layout: Today Attendance Sessions + Monthly KPI Cards -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                
+
                 <!-- Left 2 Cols: Today Sessions Detail Card -->
                 <div class="lg:col-span-2 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -349,7 +360,7 @@
                     </div>
 
                     <div class="grid grid-cols-1 {{ ($hasMorningSession && $hasAfternoonSession) ? 'sm:grid-cols-2' : '' }} gap-4">
-                        
+
                         @if($hasMorningSession)
                         <!-- វេនព្រឹក (Morning Shift) -->
                         <div class="p-4 rounded-2xl border transition {{ $morningSession ? 'bg-blue-50/40 border-blue-200' : 'bg-slate-50 border-slate-200/80' }}">
@@ -558,7 +569,7 @@
 
             <!-- Interactive Calendar Grid -->
             <div class="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
-                
+
                 <!-- Day of Week Headers -->
                 <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-bold text-slate-500 py-2 border-b border-slate-100">
                     <div class="text-slate-600">ចន្ទ</div>
@@ -572,7 +583,7 @@
 
                 <!-- Days Cells Grid -->
                 <div class="grid grid-cols-7 gap-1 sm:gap-2 text-xs">
-                    
+
                     <!-- Blank cells for padding days before day 1 -->
                     @for($i = 1; $i < $startDayOfWeek; $i++)
                         <div class="aspect-square sm:aspect-auto sm:min-h-[92px] p-1 sm:p-2 bg-slate-50/40 rounded-2xl border border-dashed border-slate-100 opacity-40"></div>
@@ -586,7 +597,7 @@
                         @endphp
                         <div class="aspect-square sm:aspect-auto sm:min-h-[92px] p-1.5 sm:p-2.5 rounded-2xl border transition flex flex-col justify-between relative group
                             {{ $cDay['is_today'] ? 'border-blue-500 bg-blue-50/40 ring-2 ring-blue-500/20' : 'border-slate-200/80 bg-white hover:border-blue-300 hover:shadow-xs' }}">
-                            
+
                             <div class="flex items-center justify-between">
                                 <span class="font-bold text-xs sm:text-sm font-mono {{ $cDay['is_today'] ? 'text-blue-700 font-extrabold' : ($isSun ? 'text-rose-600' : 'text-slate-700') }}">
                                     {{ $cDay['day'] }}
@@ -980,6 +991,97 @@
 
         </div>
 
+        <!-- =================================================================== -->
+        <!-- TAB 6: PERSONAL ATTENDANCE REPORT -->
+        <!-- =================================================================== -->
+        <div id="tabContentReport" class="tab-content hidden space-y-6">
+            @php
+                $reportTotal = $historyRecords->count();
+                $reportOnTime = $historyRecords->where('overall_status', 'PRESENT')->count();
+                $reportLateMinutes = (int) $historyRecords->sum('total_late_minutes');
+                $reportRate = $reportTotal > 0 ? round(($reportOnTime / $reportTotal) * 100) : 100;
+                $reportFormatTime = function (?string $time) {
+                    return $time ? substr($time, 0, 5) : '--:--';
+                };
+            @endphp
+
+            <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">របាយការណ៍វត្តមានផ្ទាល់ខ្លួន</h3>
+                    <p class="text-xs text-slate-400">សង្ខេប និងទាញយកវត្តមានប្រចាំខែ {{ date('m/Y', strtotime($selectedMonth.'-01')) }}</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="month" value="{{ $selectedMonth }}"
+                        onchange="location.href='?month='+this.value+'&tab=report'"
+                        class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-blue-500">
+                    <a href="{{ route('staff.report.export', ['month' => $selectedMonth]) }}"
+                        class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-600 text-white text-xs font-bold shadow-sm transition hover:opacity-95">
+                        ទាញយក CSV
+                    </a>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center">
+                    <span class="block text-xl font-bold text-emerald-600">{{ $reportRate }}%</span>
+                    <span class="text-xs text-slate-500">អត្រាទាន់ពេល</span>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center">
+                    <span class="block text-xl font-bold text-blue-600">{{ $reportTotal }} ថ្ងៃ</span>
+                    <span class="text-xs text-slate-500">កំណត់ត្រា</span>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center">
+                    <span class="block text-xl font-bold text-amber-600">{{ $reportLateMinutes }} នាទី</span>
+                    <span class="text-xs text-slate-500">យឺតសរុប</span>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                            <tr>
+                                <th class="px-4 py-3 font-bold">កាលបរិច្ឆេទ</th>
+                                <th class="px-4 py-3 font-bold">ព្រឹក</th>
+                                <th class="px-4 py-3 font-bold">រសៀល</th>
+                                <th class="px-4 py-3 text-center font-bold">យឺត</th>
+                                <th class="px-4 py-3 text-right font-bold">ស្ថានភាព</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @forelse($historyRecords as $record)
+                                @php
+                                    $reportMorning = $record->sessions->where('session_type', 'MORNING')->first();
+                                    $reportAfternoon = $record->sessions->where('session_type', 'AFTERNOON')->first();
+                                @endphp
+                                <tr>
+                                    <td class="px-4 py-3 font-semibold text-slate-800">{{ $record->attendance_date->format('d/m/Y') }}</td>
+                                    <td class="px-4 py-3 text-slate-600">{{ $reportFormatTime($reportMorning?->check_in_time) }} - {{ $reportFormatTime($reportMorning?->check_out_time) }}</td>
+                                    <td class="px-4 py-3 text-slate-600">{{ $reportFormatTime($reportAfternoon?->check_in_time) }} - {{ $reportFormatTime($reportAfternoon?->check_out_time) }}</td>
+                                    <td class="px-4 py-3 text-center font-semibold text-amber-600">{{ $record->total_late_minutes }} នាទី</td>
+                                    <td class="px-4 py-3 text-right">
+                                        @if($record->overall_status === 'LATE')
+                                            <span class="px-2 py-1 rounded-full bg-amber-100 text-amber-700 font-semibold">យឺត</span>
+                                        @elseif($record->overall_status === 'EXCUSED')
+                                            <span class="px-2 py-1 rounded-full bg-sky-100 text-sky-700 font-semibold">មានច្បាប់</span>
+                                        @elseif($record->overall_status === 'ABSENT')
+                                            <span class="px-2 py-1 rounded-full bg-rose-100 text-rose-700 font-semibold">អវត្តមាន</span>
+                                        @else
+                                            <span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold">ទាន់ពេល</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="px-4 py-10 text-center text-slate-400">មិនមានទិន្នន័យសម្រាប់ខែដែលបានជ្រើសរើសទេ។</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <!-- ======================================================================= -->
@@ -987,7 +1089,7 @@
     <!-- ======================================================================= -->
     <div id="scannerModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 flex flex-col items-center relative animate-scaleUp">
-            
+
             <!-- Close Button -->
             <button type="button" onclick="closeScannerModal()"
                 class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-2 rounded-xl hover:bg-slate-100 transition"
@@ -1229,7 +1331,8 @@
         // 4. TASK TOGGLE (COMPLETION STATUS VIA AJAX)
         async function toggleTask(taskId) {
             try {
-                const res = await fetch(`/staff/tasks/${taskId}/toggle`, {
+                const toggleUrl = @js(route('staff.tasks.toggle', ['task' => '__TASK_ID__'])).replace('__TASK_ID__', taskId);
+                const res = await fetch(toggleUrl, {
                     method: 'PATCH',
                     headers: {
                         'X-CSRF-TOKEN': csrfToken,
@@ -1358,6 +1461,25 @@
             }
 
             try {
+                let latitude = null;
+                let longitude = null;
+
+                if (navigator.geolocation) {
+                    try {
+                        const position = await new Promise((resolve, reject) => {
+                            navigator.geolocation.getCurrentPosition(resolve, reject, {
+                                enableHighAccuracy: true,
+                                timeout: 8000,
+                                maximumAge: 0,
+                            });
+                        });
+                        latitude = position.coords.latitude;
+                        longitude = position.coords.longitude;
+                    } catch (gpsError) {
+                        console.warn('GPS unavailable:', gpsError);
+                    }
+                }
+
                 const response = await fetch("{{ route('staff.scan.verify') }}", {
                     method: "POST",
                     headers: {
@@ -1366,7 +1488,9 @@
                         "X-CSRF-TOKEN": csrfToken,
                     },
                     body: JSON.stringify({
-                        qr_token: decodedText
+                        qr_token: decodedText,
+                        latitude,
+                        longitude
                     })
                 });
 
@@ -1432,6 +1556,8 @@
             switchTab(initialTab);
         });
     </script>
+
+    @include('components.ai-chatbot')
 
 </body>
 

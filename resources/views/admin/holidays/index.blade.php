@@ -51,8 +51,8 @@
 
         <!-- Upcoming / Status Card -->
         @php
-            $today = \Carbon\Carbon::now('Asia/Phnom_Penh')->format('Y-m-d');
-            $upcomingCount = $holidays->where('holiday_date', '>=', $today)->count();
+            $today = \Carbon\Carbon::now('Asia/Phnom_Penh')->toDateString();
+            $upcomingCount = $holidays->filter(fn ($h) => \Carbon\Carbon::parse($h->holiday_date)->toDateString() >= $today)->count();
         @endphp
         <div class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs flex items-center justify-between">
             <div>
@@ -90,8 +90,9 @@
                     @forelse($holidays as $holiday)
                         @php
                             $hDate = \Carbon\Carbon::parse($holiday->holiday_date);
-                            $isPast = $holiday->holiday_date < $today;
-                            $isToday = $holiday->holiday_date === $today;
+                            $hDateString = $hDate->toDateString();
+                            $isPast = $hDateString < $today;
+                            $isToday = $hDateString === $today;
                         @endphp
                         <tr class="hover:bg-slate-50/80 transition {{ $isToday ? 'bg-amber-50/40' : '' }}">
                             <td class="p-4 font-mono font-bold text-slate-800 text-xs whitespace-nowrap">
@@ -127,7 +128,7 @@
                             </td>
                             <td class="p-4 text-right whitespace-nowrap">
                                 <form action="{{ route('admin.holidays.destroy', $holiday) }}" method="POST" class="inline"
-                                    onsubmit="return confirm('តើអ្នកពិតជាចង់លុបថ្ងៃបុណ្យ [{{ addslashes($holiday->title) }}] នេះមែនទេ?')">
+                                    onsubmit="return confirm('តើអ្នកពិតជាចង់លុបថ្ងៃបុណ្យ [' + {{ Js::from($holiday->title) }} + '] នេះមែនទេ?')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit"

@@ -4,17 +4,34 @@ namespace App\Http\Controllers;
 
 use App\Models\AttendanceRecord;
 use App\Models\Department;
+use App\Models\LeaveRequest;
 use App\Models\User;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AttendanceDashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         // យកកាលបរិច្ឆេទដែលបានជ្រើសរើស ឬថ្ងៃនេះជាលំនាំដើម (Asia/Phnom_Penh)
-        $selectedDate = $request->input('date', Carbon::now('Asia/Phnom_Penh')->toDateString());
+        $now = Carbon::now('Asia/Phnom_Penh');
+        $selectedDate = $request->string('date')->toString();
+        try {
+            $parsedDate = $selectedDate !== ''
+                ? Carbon::createFromFormat('Y-m-d', $selectedDate, 'Asia/Phnom_Penh')
+                : null;
+            if (! $parsedDate || $parsedDate->format('Y-m-d') !== $selectedDate) {
+                $selectedDate = $now->toDateString();
+            } else {
+                $selectedDate = $parsedDate->toDateString();
+            }
+        } catch (InvalidArgumentException) {
+            $selectedDate = $now->toDateString();
+        }
         $departmentId = $request->input('department_id');
         $employmentType = $request->input('employment_type');
         $statusFilter = $request->input('status');
@@ -82,7 +99,7 @@ class AttendanceDashboardController extends Controller
                     $incompleteOrAbsentCount++;
                 } elseif ($record->overall_status === 'INCOMPLETE') {
                     $status = 'INCOMPLETE';
-                    $presentCount++;
+                    $incompleteOrAbsentCount++;
                 } elseif ($record->overall_status === 'LATE' || $totalLate > 0) {
                     $status = 'LATE';
                     $presentCount++;
@@ -108,6 +125,45 @@ class AttendanceDashboardController extends Controller
             ];
         });
 
+        // ៣. គណនា Executive KPI Cards ទាំង ៣ (ប្រើ AttendanceRecord Schema ពិតប្រាកដ)
+        $punctualityRate = $presentCount > 0
+            ? round(($onTimeCount / $presentCount) * 100, 1)
+            : 100;
+
+        $selectedCarbon = Carbon::parse($selectedDate);
+        $totalLateMinutesMonth = (int) AttendanceRecord::whereYear('attendance_date', $selectedCarbon->year)
+            ->whereMonth('attendance_date', $selectedCarbon->month)
+            ->sum('total_late_minutes');
+
+        $pendingLeavesCount = LeaveRequest::where('status', 'PENDING')->count();
+
+        // ៤. ទិន្នន័យសម្រាប់ Graph ៧ ថ្ងៃចុងក្រោយ (7-Day Attendance Trend)
+        $chartLabels = [];
+        $chartOnTime = [];
+        $chartLate = [];
+
+        $startDay = $selectedCarbon->copy()->subDays(6)->toDateString();
+        $endDay = $selectedCarbon->toDateString();
+
+        $trendCounts = AttendanceRecord::selectRaw('attendance_date, overall_status, COUNT(*) as total')
+            ->whereBetween('attendance_date', [$startDay, $endDay])
+            ->whereIn('overall_status', ['PRESENT', 'LATE'])
+            ->groupBy('attendance_date', 'overall_status')
+            ->get()
+            ->groupBy(fn ($row) => $row->attendance_date instanceof CarbonInterface
+                ? $row->attendance_date->toDateString()
+                : (string) $row->attendance_date);
+
+        for ($i = 6; $i >= 0; $i--) {
+            $day = $selectedCarbon->copy()->subDays($i);
+            $dayString = $day->toDateString();
+            $dayRows = $trendCounts->get($dayString, collect());
+
+            $chartLabels[] = $day->format('d M');
+            $chartOnTime[] = (int) ($dayRows->firstWhere('overall_status', 'PRESENT')?->total ?? 0);
+            $chartLate[] = (int) ($dayRows->firstWhere('overall_status', 'LATE')?->total ?? 0);
+        }
+
         // Filter តាម status បន្ថែមប្រសិនបើមានការជ្រើសរើស
         if ($statusFilter) {
             $recordsData = $recordsData->filter(function ($item) use ($statusFilter) {
@@ -129,16 +185,29 @@ class AttendanceDashboardController extends Controller
             'presentCount',
             'lateCount',
             'onTimeCount',
-            'incompleteOrAbsentCount'
+            'incompleteOrAbsentCount',
+            'punctualityRate',
+            'totalLateMinutesMonth',
+            'pendingLeavesCount',
+            'chartLabels',
+            'chartOnTime',
+            'chartLate'
         ));
     }
 
     public function exportCsv(Request $request): StreamedResponse
     {
+        $validated = $request->validate([
+            'start_date' => ['nullable', 'date_format:Y-m-d'],
+            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'employment_type' => ['nullable', 'in:FULL_TIME,PART_TIME,INTERN'],
+        ]);
+
         $startDate = $request->input('start_date', now('Asia/Phnom_Penh')->startOfMonth()->toDateString());
         $endDate = $request->input('end_date', now('Asia/Phnom_Penh')->toDateString());
-        $departmentId = $request->input('department_id');
-        $employmentType = $request->input('employment_type');
+        $departmentId = $validated['department_id'] ?? null;
+        $employmentType = $validated['employment_type'] ?? null;
 
         // ទាញយកទិន្នន័យវត្តមានតាមចន្លោះកាលបរិច្ឆេទ
         $query = AttendanceRecord::with(['user.department', 'sessions'])
@@ -153,7 +222,7 @@ class AttendanceDashboardController extends Controller
             })
             ->orderBy('attendance_date', 'asc');
 
-        $fileName = "FLC_Attendance_Report_{$startDate}_to_{$endDate}.csv";
+        $fileName = "Vattaman_Attendance_Report_{$startDate}_to_{$endDate}.csv";
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -227,13 +296,23 @@ class AttendanceDashboardController extends Controller
     /**
      * បង្ហាញទំព័ររបាយការណ៍វត្តមានប្រចាំខែទម្រង់ A4 សម្រាប់ Print / PDF
      */
-    public function printMonthlyTimesheet(Request $request)
+    public function printMonthlyTimesheet(Request $request): View
     {
         $now = Carbon::now('Asia/Phnom_Penh');
         $selectedMonth = $request->input('month', $now->format('Y-m'));
 
         if (! preg_match('/^\d{4}-\d{2}$/', $selectedMonth)) {
             $selectedMonth = $now->format('Y-m');
+        }
+
+        try {
+            $monthCarbon = Carbon::createFromFormat('Y-m', $selectedMonth, 'Asia/Phnom_Penh');
+            if ($monthCarbon->format('Y-m') !== $selectedMonth) {
+                throw new InvalidArgumentException('Invalid month');
+            }
+        } catch (InvalidArgumentException) {
+            $selectedMonth = $now->format('Y-m');
+            $monthCarbon = $now->copy()->startOfMonth();
         }
 
         [$year, $month] = explode('-', $selectedMonth);
@@ -285,7 +364,6 @@ class AttendanceDashboardController extends Controller
 
         $departments = Department::orderBy('name', 'asc')->get();
         $selectedDepartment = $departmentId ? Department::find($departmentId) : null;
-        $monthCarbon = Carbon::parse($selectedMonth.'-01');
 
         return view('admin.attendance.print', compact(
             'timesheetData',

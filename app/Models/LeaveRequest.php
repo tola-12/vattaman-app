@@ -23,18 +23,15 @@ class LeaveRequest extends Model
         'action_at',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'start_date' => 'date',
-            'end_date' => 'date',
-            'action_at' => 'datetime',
-        ];
-    }
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date' => 'date',
+        'action_at' => 'datetime',
+    ];
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function actionBy(): BelongsTo
@@ -57,22 +54,34 @@ class LeaveRequest extends Model
         return $this->status === 'REJECTED';
     }
 
-    public function getLeaveTypeKhmerAttribute(): string
+    public function getLeaveTypeLabelAttribute(): string
     {
         return match ($this->leave_type) {
             'SICK' => 'ច្បាប់ឈឺ (Sick Leave)',
             'ANNUAL' => 'ច្បាប់ប្រចាំឆ្នាំ (Annual Leave)',
-            'PERSONAL' => 'ធុរៈផ្ទាល់ខ្លួន (Personal)',
-            default => 'ផ្សេងៗ (Other)',
+            'PERSONAL' => 'ធុរៈផ្ទាល់ខ្លួន (Personal Leave)',
+            'OTHER' => 'ច្បាប់ផ្សេងៗ',
+            default => (string) $this->leave_type,
+        };
+    }
+
+    public function getLeaveTypeKhmerAttribute(): string
+    {
+        return $this->leave_type_label;
+    }
+
+    public function getSessionTypeLabelAttribute(): string
+    {
+        return match ($this->session_type) {
+            'FULL_DAY' => 'ពេញមួយថ្ងៃ (Full Day)',
+            'MORNING' => 'ពេលព្រឹក (Morning Half-Day)',
+            'AFTERNOON' => 'ពេលរសៀល (Afternoon Half-Day)',
+            default => (string) ($this->session_type ?? 'ពេញមួយថ្ងៃ'),
         };
     }
 
     public function getSessionTypeKhmerAttribute(): string
     {
-        return match ($this->session_type) {
-            'MORNING' => 'តែវេនព្រឹក (08:00 - 12:00)',
-            'AFTERNOON' => 'តែវេនរសៀល (14:00 - 18:00)',
-            default => 'ពេញមួយថ្ងៃ (Full Day)',
-        };
+        return $this->session_type_label;
     }
 }

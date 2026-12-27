@@ -146,6 +146,32 @@ class AdminNewMenusTest extends TestCase
         $response->assertSee('អត្រាមកយឺត');
     }
 
+    public function test_admin_can_view_qr_kiosk(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.qr.kiosk'));
+
+        $response->assertOk();
+        $response->assertSee('QR Attendance Kiosk');
+        $response->assertSee(route('admin.qr.active-token'), false);
+    }
+
+    public function test_admin_can_get_active_qr_token(): void
+    {
+        $response = $this->actingAs($this->admin)->getJson(route('admin.qr.active-token'));
+
+        $response->assertOk();
+        $response->assertJsonStructure([
+            'qr_svg',
+            'seconds_remaining',
+            'expires_at',
+        ]);
+        $response->assertJson(fn ($json) => $json->whereType('qr_svg', 'string')
+            ->whereType('seconds_remaining', 'integer')
+            ->whereType('expires_at', 'string')
+            ->etc()
+        );
+    }
+
     public function test_admin_can_view_tasks_overview_and_filter(): void
     {
         Task::create([
@@ -161,6 +187,7 @@ class AdminNewMenusTest extends TestCase
         $response->assertOk();
         $response->assertSee('តាមដានកិច្ចការបុគ្គលិក');
         $response->assertSee('រៀបចំរបាយការណ៍សង្ខេប');
+        $response->assertSee(route('admin.tasks.index'), false);
 
         // Filter by timeframe
         $filterResponse = $this->actingAs($this->admin)->get(route('admin.tasks.index', ['timeframe' => 'day']));

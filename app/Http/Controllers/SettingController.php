@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\SystemSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class SettingController extends Controller
 {
@@ -34,41 +35,50 @@ class SettingController extends Controller
         // បម្លែងនាទីទៅជា វិនាទី សម្រាប់រក្សាទុកក្នុង key: qr.rotation_seconds
         $rotationSeconds = (int) round($validated['qr_rotation_minutes'] * 60);
 
-        SystemSetting::updateOrCreate(
-            ['key' => 'qr.rotation_seconds'],
-            ['value' => (string) $rotationSeconds, 'description' => 'រយៈពេលផ្លាស់ប្តូរ QR Token (វិនាទី)']
-        );
+        $oldValues = [
+            'qr_rotation_seconds' => SystemSetting::get('qr.rotation_seconds'),
+            'late_threshold_minutes' => SystemSetting::get('late.threshold_minutes'),
+            'late_mode' => SystemSetting::get('late.mode'),
+            'scan_cooldown_minutes' => SystemSetting::get('scan.cooldown_minutes'),
+        ];
 
-        SystemSetting::updateOrCreate(
-            ['key' => 'late.threshold_minutes'],
-            ['value' => (string) $validated['late_threshold_minutes'], 'description' => 'ចំនួននាទីកំណត់ថាយឺត']
-        );
+        DB::transaction(function () use ($rotationSeconds, $validated, $oldValues, $request) {
+            SystemSetting::updateOrCreate(
+                ['key' => 'qr.rotation_seconds'],
+                ['value' => (string) $rotationSeconds, 'description' => 'រយៈពេលផ្លាស់ប្តូរ QR Token (វិនាទី)']
+            );
 
-        SystemSetting::updateOrCreate(
-            ['key' => 'late.mode'],
-            ['value' => $validated['late_mode'], 'description' => 'របៀបគណនាយឺត (flag_after = Mode B)']
-        );
+            SystemSetting::updateOrCreate(
+                ['key' => 'late.threshold_minutes'],
+                ['value' => (string) $validated['late_threshold_minutes'], 'description' => 'ចំនួននាទីកំណត់ថាយឺត']
+            );
 
-        SystemSetting::updateOrCreate(
-            ['key' => 'scan.cooldown_minutes'],
-            ['value' => (string) $validated['scan_cooldown_minutes'], 'description' => 'រយៈពេលរង់ចាំរវាងការស្កេនជាប់គ្នា (នាទី)']
-        );
+            SystemSetting::updateOrCreate(
+                ['key' => 'late.mode'],
+                ['value' => $validated['late_mode'], 'description' => 'របៀបគណនាយឺត (flag_after = Mode B)']
+            );
 
-        AuditLog::create([
-            'user_id' => Auth::id(),
-            'action' => 'SETTINGS_UPDATED',
-            'entity_type' => SystemSetting::class,
-            'entity_id' => null,
-            'old_values' => null,
-            'new_values' => [
-                'qr_rotation_seconds' => $rotationSeconds,
-                'late_threshold_minutes' => $validated['late_threshold_minutes'],
-                'late_mode' => $validated['late_mode'],
-                'scan_cooldown_minutes' => $validated['scan_cooldown_minutes'],
-            ],
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
+            SystemSetting::updateOrCreate(
+                ['key' => 'scan.cooldown_minutes'],
+                ['value' => (string) $validated['scan_cooldown_minutes'], 'description' => 'រយៈពេលរង់ចាំរវាងការស្កេនជាប់គ្នា (នាទី)']
+            );
+
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'action' => 'SETTINGS_UPDATED',
+                'entity_type' => SystemSetting::class,
+                'entity_id' => null,
+                'old_values' => $oldValues,
+                'new_values' => [
+                    'qr_rotation_seconds' => $rotationSeconds,
+                    'late_threshold_minutes' => $validated['late_threshold_minutes'],
+                    'late_mode' => $validated['late_mode'],
+                    'scan_cooldown_minutes' => $validated['scan_cooldown_minutes'],
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+        });
 
         return back()->with('success', 'ការកំណត់ប្រព័ន្ធត្រូវបានរក្សាទុកដោយជោគជ័យ!');
     }

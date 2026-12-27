@@ -107,7 +107,7 @@ class AttendanceService
 
         if ($now->greaterThan($lateCutoff)) {
             // គិតចំនួននាទីយឺតរាប់ពី 08:00 ឬ 14:00 (កាត់វិនាទីចោល)[cite: 5, 10]
-            $lateMinutes = (int) floor($now->diffInMinutes($scheduledStartTime));
+            $lateMinutes = max(0, (int) floor(($now->getTimestamp() - $scheduledStartTime->getTimestamp()) / 60));
             $sessionStatus = 'LATE';
         }
 
@@ -173,7 +173,7 @@ class AttendanceService
 
         // ពិនិត្យការចេញមុនម៉ោង (Early Leave)
         if ($now->lessThan($scheduledEndTime)) {
-            $earlyLeaveMinutes = (int) floor($scheduledEndTime->diffInMinutes($now));
+            $earlyLeaveMinutes = max(0, (int) floor(($scheduledEndTime->getTimestamp() - $now->getTimestamp()) / 60));
         }
 
         // Update AttendanceSession[cite: 7]
@@ -258,7 +258,6 @@ class AttendanceService
             })
             ->latest('effective_date')
             ->first();
-
         if ($assignment) {
             return $assignment->workSchedule;
         }

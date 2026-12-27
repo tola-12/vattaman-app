@@ -14,6 +14,10 @@ class QrToken extends Model
         'is_consumed',
     ];
 
+    protected $hidden = [
+        'token_hash',
+    ];
+
     protected $casts = [
         'expires_at' => 'datetime',
         'is_consumed' => 'boolean',

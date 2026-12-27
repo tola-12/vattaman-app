@@ -2,7 +2,159 @@
 
 @section('title', 'ផ្ទាំងតាមដានវត្តមានផ្ទាល់')
 
+
 @section('content')
+
+<!-- ១. ជួរទី ១៖ Executive KPI Summary Cards (4 Cards) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+    <!-- KPI 1: Punctuality Rate -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between">
+        <div>
+            <p class="text-xs font-semibold text-slate-500">អត្រាគោរពពេលវេលា</p>
+            <h3 class="text-2xl font-bold text-emerald-600 mt-1">{{ $punctualityRate ?? 0 }}%</h3>
+            <p class="text-[11px] text-slate-400 mt-1">មកទាន់ពេលធៀបនឹងវត្តមាន</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+        </div>
+    </div>
+
+    <!-- KPI 2: Present Today -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between">
+        <div>
+            <p class="text-xs font-semibold text-slate-500">វត្តមានថ្ងៃនេះ</p>
+            <h3 class="text-2xl font-bold text-blue-600 mt-1">{{ $presentCount }} <span class="text-sm font-normal text-slate-400">/ {{ $totalStaffCount }}</span></h3>
+            <p class="text-[11px] text-slate-400 mt-1">យឺត {{ $lateCount }} នាក់ • អវត្តមាន {{ $incompleteOrAbsentCount }} នាក់</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+        </div>
+    </div>
+
+    <!-- KPI 3: Total Late Minutes This Month -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between">
+        <div>
+            <p class="text-xs font-semibold text-slate-500">នាទីយឺតសរុបប្រចាំខែ</p>
+            <h3 class="text-2xl font-bold text-slate-800 mt-1">{{ number_format($totalLateMinutesMonth ?? 0) }} <span class="text-xs font-medium text-slate-500">នាទី</span></h3>
+            <p class="text-[11px] text-slate-400 mt-1">ក្នុងខែ {{ \Carbon\Carbon::parse($selectedDate)->format('M Y') }}</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+        </div>
+    </div>
+
+    <!-- KPI 4: Pending Leave Requests -->
+    <a href="{{ route('admin.leaves.index') }}" class="bg-white rounded-2xl border border-slate-200 hover:border-amber-300 p-5 shadow-sm flex items-center justify-between transition group">
+        <div>
+            <p class="text-xs font-semibold text-slate-500">សំណើសុំច្បាប់រង់ចាំ</p>
+            <h3 class="text-2xl font-bold text-amber-600 mt-1">{{ $pendingLeavesCount ?? 0 }} <span class="text-xs font-medium text-slate-500">សំណើ</span></h3>
+            <p class="text-[11px] text-blue-600 group-hover:underline mt-1">ចុចដើម្បីអនុម័ត &rarr;</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+        </div>
+    </a>
+</div>
+
+<!-- ២. ជួរទី ២៖ Analytics Graphs (Chart.js) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+    <!-- Bar Chart: 7-Day Attendance Trend -->
+    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h2 class="text-sm font-bold text-slate-800">និន្នាការវត្តមាន ៧ ថ្ងៃចុងក្រោយ (7-Day Attendance Trend)</h2>
+                <p class="text-xs text-slate-400">ប្រៀបធៀបចំនួនបុគ្គលិកមកទាន់ពេល និងមកយឺត</p>
+            </div>
+        </div>
+        <div class="h-64">
+            <canvas id="attendanceTrendChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Doughnut Chart: Today's Status Breakdown -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div>
+            <h2 class="text-sm font-bold text-slate-800">សមាមាត្រវត្តមានថ្ងៃនេះ</h2>
+            <p class="text-xs text-slate-400 mb-3">{{ \Carbon\Carbon::parse($selectedDate)->format('d M Y') }}</p>
+        </div>
+        <div class="h-52 flex items-center justify-center">
+            <canvas id="todayStatusChart"></canvas>
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. 7-Day Trend Bar Chart
+    const trendCtx = document.getElementById('attendanceTrendChart').getContext('2d');
+    new Chart(trendCtx, {
+        type: 'bar',
+        data: {
+            labels: @json($chartLabels ?? []),
+            datasets: [
+                {
+                    label: 'មកទាន់ពេល (On-Time)',
+                    data: @json($chartOnTime ?? []),
+                    backgroundColor: '#10b981', // Emerald 500
+                    borderRadius: 6,
+                },
+                {
+                    label: 'មកយឺត (Late)',
+                    data: @json($chartLate ?? []),
+                    backgroundColor: '#f59e0b', // Amber 500
+                    borderRadius: 6,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top', labels: { font: { family: '"Kantumruy Pro", sans-serif', size: 12 } } }
+            },
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 2 } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // 2. Today's Breakdown Doughnut Chart
+    const statusCtx = document.getElementById('todayStatusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['មកទាន់ពេល', 'មកយឺត', 'អវត្តមាន / មិនពេញលេញ'],
+            datasets: [{
+                data: [{{ $onTimeCount }}, {{ $lateCount }}, {{ $incompleteOrAbsentCount }}],
+                backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { family: '"Kantumruy Pro", sans-serif', size: 11 } } }
+            }
+        }
+    });
+});
+</script>
+@endpush
+
 <div class="space-y-6">
 
     @php
@@ -183,6 +335,8 @@
                     <option value="">-- ទាំងអស់ --</option>
                     <option value="ON_TIME" {{ $statusFilter == 'ON_TIME' ? 'selected' : '' }}>មកទាន់ពេល</option>
                     <option value="LATE" {{ $statusFilter == 'LATE' ? 'selected' : '' }}>មកយឺត</option>
+                    <option value="INCOMPLETE" {{ $statusFilter == 'INCOMPLETE' ? 'selected' : '' }}>មិនពេញលេញ</option>
+                    <option value="EXCUSED" {{ $statusFilter == 'EXCUSED' ? 'selected' : '' }}>សុំច្បាប់</option>
                     <option value="ABSENT" {{ $statusFilter == 'ABSENT' ? 'selected' : '' }}>មិនទាន់ស្កេន</option>
                 </select>
             </div>
@@ -354,7 +508,7 @@
                         <!-- Action Button: Manual Adjustment -->
                         <td class="p-4 text-right">
                             <button type="button"
-                                onclick="openAdjustModal({{ $item->staff->id }}, '{{ addslashes($item->staff->name) }}', '{{ $selectedDate }}')"
+                                onclick="openAdjustModal({{ $item->staff->id }}, {{ Js::from($item->staff->name) }}, {{ Js::from($selectedDate) }})"
                                 class="px-3 py-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-xl transition">
                                 កែសម្រួល
                             </button>

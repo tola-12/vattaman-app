@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AttendanceRecord;
 use App\Models\Department;
-use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -26,7 +25,7 @@ class AnalyticsController extends Controller
         [$year, $month] = explode('-', $selectedMonth);
 
         // ១. កំណត់ត្រាវត្តមានទាំងអស់ក្នុងខែ
-        $monthlyRecords = AttendanceRecord::with(['user.department', 'sessions'])
+        $monthlyRecords = AttendanceRecord::with(['user.department'])
             ->whereYear('attendance_date', $year)
             ->whereMonth('attendance_date', $month)
             ->get();
@@ -41,43 +40,36 @@ class AnalyticsController extends Controller
         $onTimeRate = $totalRecords > 0 ? (int) round(($onTimeCount / $totalRecords) * 100) : 0;
         $lateRate = $totalRecords > 0 ? (int) round(($lateCount / $totalRecords) * 100) : 0;
 
-        // ២. បុគ្គលិកឆ្នើមដែលមកទាន់ពេលច្រើនជាងគេ (Top 5 Punctual Staff)
-        $topPunctualStaff = User::where('is_active', true)
-            ->whereHas('role', fn ($q) => $q->where('name', 'staff'))
-            ->with(['department', 'attendanceRecords' => function ($q) use ($year, $month) {
-                $q->whereYear('attendance_date', $year)
-                    ->whereMonth('attendance_date', $month)
-                    ->where('overall_status', 'PRESENT');
-            }])
-            ->get()
-            ->map(function ($staff) {
+        $recordsByUser = $monthlyRecords->filter(fn ($r) => $r->user !== null)->groupBy('user_id');
+
+        // ២. បុគ្គលិកឆ្នើមដែលមកទាន់ពេលច្រនជាងគេ (Top 5 Punctual Staff)
+        $topPunctualStaff = $recordsByUser
+            ->map(function ($records) {
                 return (object) [
-                    'staff' => $staff,
-                    'on_time_days' => $staff->attendanceRecords->count(),
+                    'staff' => $records->first()->user,
+                    'on_time_days' => $records->where('overall_status', 'PRESENT')->count(),
                 ];
             })
+            ->filter(fn ($item) => $item->on_time_days > 0)
             ->sortByDesc('on_time_days')
-            ->take(5);
+            ->take(5)
+            ->values();
 
         // ៣. បុគ្គលិកដែលមានចំនួននាទីយឺតច្រើនជាងគេក្នុងខែ (Top 5 Late Minutes)
-        $topLateStaff = User::where('is_active', true)
-            ->whereHas('role', fn ($q) => $q->where('name', 'staff'))
-            ->with(['department', 'attendanceRecords' => function ($q) use ($year, $month) {
-                $q->whereYear('attendance_date', $year)
-                    ->whereMonth('attendance_date', $month)
-                    ->where('overall_status', 'LATE');
-            }])
-            ->get()
-            ->map(function ($staff) {
+        $topLateStaff = $recordsByUser
+            ->map(function ($records) {
+                $lateRecords = $records->where('overall_status', 'LATE');
+
                 return (object) [
-                    'staff' => $staff,
-                    'late_days' => $staff->attendanceRecords->count(),
-                    'total_late_minutes' => (int) $staff->attendanceRecords->sum('total_late_minutes'),
+                    'staff' => $records->first()->user,
+                    'late_days' => $lateRecords->count(),
+                    'total_late_minutes' => (int) $lateRecords->sum('total_late_minutes'),
                 ];
             })
             ->filter(fn ($item) => $item->total_late_minutes > 0)
             ->sortByDesc('total_late_minutes')
-            ->take(5);
+            ->take(5)
+            ->values();
 
         // ៤. ស្ថិតិវត្តមានតាមដេប៉ាតឺម៉ង់នីមួយៗ (Department Breakdown)
         $departmentStats = Department::withCount(['users' => fn ($q) => $q->where('is_active', true)])

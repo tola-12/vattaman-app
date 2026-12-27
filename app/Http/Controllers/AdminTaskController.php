@@ -40,7 +40,8 @@ class AdminTaskController extends Controller
 
         $tasks = $query->orderBy('due_date', 'asc')
             ->orderBy('created_at', 'desc')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
         // Task Overview Statistics
         $allTasksQuery = Task::query();

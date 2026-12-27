@@ -49,8 +49,13 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    fetch(event.request).catch(() => {
-      return caches.match(event.request);
+    fetch(event.request).catch(async () => {
+      const cached = await caches.match(event.request);
+      if (cached) {
+        return cached;
+      }
+
+      return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
     })
   );
 });

@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class StaffDashboardController extends Controller
 {
@@ -25,6 +26,15 @@ class StaffDashboardController extends Controller
         // ខែដែលបានជ្រើសរើស (លំនាំដើម៖ ខែបច្ចុប្បន្ន)
         $selectedMonth = $request->input('month', $now->format('Y-m'));
         if (! preg_match('/^\d{4}-\d{2}$/', $selectedMonth)) {
+            $selectedMonth = $now->format('Y-m');
+        }
+
+        try {
+            $selectedMonthCarbon = Carbon::createFromFormat('Y-m', $selectedMonth, 'Asia/Phnom_Penh');
+            if ($selectedMonthCarbon->format('Y-m') !== $selectedMonth) {
+                throw new InvalidArgumentException('Invalid month');
+            }
+        } catch (InvalidArgumentException) {
             $selectedMonth = $now->format('Y-m');
         }
 

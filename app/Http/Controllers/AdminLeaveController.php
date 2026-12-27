@@ -73,26 +73,36 @@ class AdminLeaveController extends Controller
      */
     public function approve(Request $request, LeaveRequest $leaveRequest): RedirectResponse
     {
-        if (! $leaveRequest->isPending()) {
-            return back()->with('error', 'សំណើសុំច្បាប់នេះត្រូវបានចាត់ចែងរួចរាល់ហើយ!');
-        }
+        $validated = $request->validate([
+            'action_reason' => ['nullable', 'string', 'max:500'],
+        ]);
 
-        DB::transaction(function () use ($leaveRequest, $request) {
-            $leaveRequest->update([
+        $processed = DB::transaction(function () use ($leaveRequest, $validated, $request): bool {
+            $locked = LeaveRequest::whereKey($leaveRequest->id)->lockForUpdate()->firstOrFail();
+
+            if (! $locked->isPending()) {
+                return false;
+            }
+
+            $locked->update([
                 'status' => 'APPROVED',
                 'action_by_user_id' => Auth::id(),
                 'action_at' => now(),
-                'action_reason' => $request->input('action_reason', 'បានអនុម័ត'),
+                'action_reason' => $validated['action_reason'] ?? 'បានអនុម័ត',
             ]);
 
-            // កត់ត្រាវត្តមានជា EXCUSED គ្រប់ថ្ងៃដែលបានសុំច្បាប់
-            $period = CarbonPeriod::create($leaveRequest->start_date, $leaveRequest->end_date);
+            // កត់ត្រាវត្តមានជា EXCUSED គ្រប់ថ្ងៃធ្វើការដែលបានសុំច្បាប់
+            $period = CarbonPeriod::create($locked->start_date, $locked->end_date);
             foreach ($period as $date) {
+                if ($date->isWeekend()) {
+                    continue;
+                }
+
                 $dateStr = $date->toDateString();
 
                 $record = AttendanceRecord::firstOrCreate(
                     [
-                        'user_id' => $leaveRequest->user_id,
+                        'user_id' => $locked->user_id,
                         'attendance_date' => $dateStr,
                     ],
                     [
@@ -101,20 +111,23 @@ class AdminLeaveController extends Controller
                     ]
                 );
 
-                $record->update(['overall_status' => 'EXCUSED']);
-
-                if (in_array($leaveRequest->session_type, ['FULL_DAY', 'MORNING'])) {
+                if (in_array($locked->session_type, ['FULL_DAY', 'MORNING'])) {
                     AttendanceSession::updateOrCreate(
                         ['attendance_record_id' => $record->id, 'session_type' => 'MORNING'],
                         ['session_status' => 'EXCUSED']
                     );
                 }
 
-                if (in_array($leaveRequest->session_type, ['FULL_DAY', 'AFTERNOON'])) {
+                if (in_array($locked->session_type, ['FULL_DAY', 'AFTERNOON'])) {
                     AttendanceSession::updateOrCreate(
                         ['attendance_record_id' => $record->id, 'session_type' => 'AFTERNOON'],
                         ['session_status' => 'EXCUSED']
                     );
+                }
+
+                $allSessions = $record->sessions()->get();
+                if ($locked->session_type === 'FULL_DAY' || $allSessions->every(fn ($s) => $s->session_status === 'EXCUSED')) {
+                    $record->update(['overall_status' => 'EXCUSED']);
                 }
             }
 
@@ -122,18 +135,24 @@ class AdminLeaveController extends Controller
                 'user_id' => Auth::id(),
                 'action' => 'LEAVE_APPROVED',
                 'entity_type' => LeaveRequest::class,
-                'entity_id' => $leaveRequest->id,
+                'entity_id' => $locked->id,
                 'old_values' => ['status' => 'PENDING'],
                 'new_values' => [
                     'status' => 'APPROVED',
-                    'staff_name' => $leaveRequest->user?->name,
-                    'leave_type' => $leaveRequest->leave_type,
-                    'dates' => $leaveRequest->start_date->format('d/m/Y').' - '.$leaveRequest->end_date->format('d/m/Y'),
+                    'staff_name' => $locked->user?->name,
+                    'leave_type' => $locked->leave_type,
+                    'dates' => $locked->start_date->format('d/m/Y').' - '.$locked->end_date->format('d/m/Y'),
                 ],
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);
+
+            return true;
         });
+
+        if (! $processed) {
+            return back()->with('error', 'សំណើសុំច្បាប់នេះត្រូវបានចាត់ចែងរួចរាល់ហើយ!');
+        }
 
         return back()->with('success', "បានអនុម័តច្បាប់សម្រាកជូនបុគ្គលិក [{$leaveRequest->user?->name}] ដោយជោគជ័យ! ប្រព័ន្ធបានកត់ត្រាវត្តមានជា [EXCUSED] រួចរាល់។");
     }

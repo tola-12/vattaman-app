@@ -16,14 +16,31 @@ use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StaffDashboardController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\WorkScheduleController;
+use App\Models\AttendanceRecord;
+use App\Services\VattamanAiService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 // -----------------------------------------------------------------------------
 // Public Routes (Guests Only)
 // -----------------------------------------------------------------------------
+Route::get('/', function () {
+    if (Auth::check()) {
+        $user = Auth::user();
+
+        return $user->isStaff()
+            ? redirect()->route('staff.dashboard')
+            : redirect()->route('admin.attendance.dashboard');
+    }
+
+    return view('welcome');
+})->name('home');
+
 Route::middleware('guest')->group(function () {
-    Route::get('/', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/', [AuthController::class, 'login']);
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
 });
 
@@ -40,6 +57,55 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [StaffDashboardController::class, 'index'])->name('dashboard');
         Route::put('/password', [StaffDashboardController::class, 'updatePassword'])->name('password.update');
         Route::post('/scan/verify', [QrAttendanceController::class, 'verifyScan'])->name('scan.verify');
+        Route::get('/report/export', function (Request $request) {
+            $validated = $request->validate([
+                'month' => ['nullable', 'date_format:Y-m'],
+            ]);
+
+            $month = $validated['month'] ?? Carbon::now('Asia/Phnom_Penh')->format('Y-m');
+            $start = Carbon::createFromFormat('Y-m', $month, 'Asia/Phnom_Penh')->startOfMonth();
+            $end = Carbon::createFromFormat('Y-m', $month, 'Asia/Phnom_Penh')->endOfMonth();
+            $user = auth()->user();
+
+            $records = AttendanceRecord::with('sessions')
+                ->where('user_id', $user->id)
+                ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
+                ->orderBy('attendance_date')
+                ->get();
+
+            $fileName = 'vattaman_my_report_'.($user->employee_code ?? $user->id).'_'.$month.'.csv';
+            $headers = [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+            ];
+
+            $callback = function () use ($records, $user) {
+                $file = fopen('php://output', 'w');
+                fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+                fputcsv($file, ['បុគ្គលិក', $user->name.' ('.($user->employee_code ?? '').')']);
+                fputcsv($file, []);
+                fputcsv($file, ['កាលបរិច្ឆេទ', 'ព្រឹក ចូល', 'ព្រឹក ចេញ', 'រសៀល ចូល', 'រសៀល ចេញ', 'នាទីយឺត', 'ស្ថានភាព']);
+
+                foreach ($records as $rec) {
+                    $m = $rec->sessions->where('session_type', 'MORNING')->first();
+                    $a = $rec->sessions->where('session_type', 'AFTERNOON')->first();
+
+                    fputcsv($file, [
+                        $rec->attendance_date->format('Y-m-d'),
+                        $m?->check_in_time ? Carbon::parse($m->check_in_time)->format('H:i') : '-',
+                        $m?->check_out_time ? Carbon::parse($m->check_out_time)->format('H:i') : '-',
+                        $a?->check_in_time ? Carbon::parse($a->check_in_time)->format('H:i') : '-',
+                        $a?->check_out_time ? Carbon::parse($a->check_out_time)->format('H:i') : '-',
+                        (int) $rec->total_late_minutes,
+                        $rec->overall_status,
+                    ]);
+                }
+
+                fclose($file);
+            };
+
+            return response()->stream($callback, 200, $headers);
+        })->name('report.export');
 
         // Leave Requests
         Route::post('/leave-requests', [LeaveRequestController::class, 'store'])->name('leave.store');
@@ -104,5 +170,23 @@ Route::middleware('auth')->group(function () {
 
         // Admin Profile & Password
         Route::put('/profile/password', [AdminProfileController::class, 'updatePassword'])->name('profile.password');
+
+        // Work Schedules
+        Route::get('/schedules', [WorkScheduleController::class, 'index'])->name('schedules.index');
+        Route::post('/schedules', [WorkScheduleController::class, 'store'])->name('schedules.store');
+        Route::post('/schedules/assign', [WorkScheduleController::class, 'assignToStaff'])->name('schedules.assign');
     });
+
+    Route::post('/ai/chat', function (Request $request, VattamanAiService $aiService) {
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:500'],
+        ]);
+
+        $reply = $aiService->ask($request->user(), $validated['message']);
+
+        return response()->json([
+            'success' => true,
+            'reply' => $reply,
+        ]);
+    })->middleware('throttle:30,1')->name('ai.chat');
 });

@@ -81,6 +81,11 @@ class StaffController extends Controller
             'employment_type.required' => 'សូមជ្រើសរើសប្រភេទការងារ (ពេញម៉ោង ឬ ក្រៅម៉ោង)',
         ]);
 
+        $targetRole = Role::findOrFail($validated['role_id']);
+        if ($targetRole->name === 'system_admin' && ! Auth::user()?->isSystemAdmin()) {
+            abort(403, 'អ្នកមិនមានសិទ្ធិបង្កើតគណនី System Admin ទេ។');
+        }
+
         DB::transaction(function () use ($validated) {
             // បង្កើត User
             $user = User::create([
@@ -132,6 +137,11 @@ class StaffController extends Controller
             'work_schedule_id' => ['required', 'exists:work_schedules,id'],
             'is_active' => ['required', 'boolean'],
         ]);
+
+        $targetRole = Role::findOrFail($validated['role_id']);
+        if (($targetRole->name === 'system_admin' || $staff->isSystemAdmin()) && ! Auth::user()?->isSystemAdmin()) {
+            abort(403, 'អ្នកមិនមានសិទ្ធិកែប្រែគណនី ឬដំឡើងសិទ្ធិ System Admin ទេ។');
+        }
 
         DB::transaction(function () use ($staff, $validated) {
             $dataToUpdate = [

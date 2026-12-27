@@ -8,10 +8,10 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
             <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">គ្រប់គ្រងបុគ្គលិក</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">បញ្ជីឈ្មោះគណនី ដេប៉ាតឺម៉ង់ និងតួនាទីបុគ្គលិក FLC ទាំងអស់</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">បញ្ជីឈ្មោះគណនី ដេប៉ាតឺម៉ង់ និងតួនាទីបុគ្គលិក Vattaman ទាំងអស់</p>
         </div>
         <a href="{{ route('admin.staff.create') }}"
-            class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs sm:text-sm shadow-md shadow-blue-500/20 transition flex items-center space-x-2">
+            class="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-emerald-600 hover:opacity-95 text-white font-bold rounded-2xl text-xs sm:text-sm shadow-md shadow-emerald-500/20 transition flex items-center space-x-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
             </svg>
@@ -81,10 +81,10 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($users as $user)
                         <tr class="hover:bg-slate-50/80 transition">
-                            <td class="p-4 font-mono font-bold text-slate-800">{{ $user->employee_code }}</td>
+                            <td class="p-4 font-mono font-bold text-blue-700">{{ $user->employee_code }}</td>
                             <td class="p-4">
                                 <div class="flex items-center space-x-3">
-                                    <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs flex-shrink-0">
+                                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-100 to-emerald-100 text-blue-700 font-bold flex items-center justify-center text-xs flex-shrink-0">
                                         {{ mb_substr($user->name, 0, 1) }}
                                     </div>
                                     <div>
@@ -99,11 +99,11 @@
                                 </span>
                             </td>
                             <td class="p-4 text-center whitespace-nowrap">
-                                @if($user->employment_type === 'PART_TIME')
+                                @if(strtoupper((string) $user->employment_type) === 'PART_TIME')
                                     <span class="px-2.5 py-1 text-xs rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                         🟡 ក្រៅម៉ោង
                                     </span>
-                                @elseif($user->employment_type === 'INTERN')
+                                @elseif(strtoupper((string) $user->employment_type) === 'INTERN')
                                     <span class="px-2.5 py-1 text-xs rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         🟢 កម្មសិក្សា
                                     </span>
@@ -114,8 +114,8 @@
                                 @endif
                             </td>
                             <td class="p-4">
-                                <span class="px-2.5 py-1 text-xs rounded-full font-bold {{ $user->isStaff() ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-purple-50 text-purple-700 border border-purple-200' }}">
-                                    {{ $user->role->display_name }}
+                                <span class="px-2.5 py-1 text-xs rounded-full font-bold {{ $user->isStaff() ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
+                                    {{ $user->role?->display_name ?? 'បុគ្គលិក' }}
                                 </span>
                             </td>
                             <td class="p-4 text-center">
@@ -161,7 +161,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="p-12 text-center text-slate-400 text-xs">
+                            <td colspan="7" class="p-12 text-center text-slate-400 text-xs">
                                 <p>មិនមានទិន្នន័យបុគ្គលិកឡើយ។</p>
                             </td>
                         </tr>

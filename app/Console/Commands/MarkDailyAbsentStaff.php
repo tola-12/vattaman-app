@@ -46,45 +46,54 @@ class MarkDailyAbsentStaff extends Command
             ->whereHas('role', function ($q) {
                 $q->where('name', 'staff');
             })
+            ->with(['scheduleAssignments' => function ($q) use ($targetDate) {
+                $q->where('effective_date', '<=', $targetDate)
+                    ->where(function ($sub) use ($targetDate) {
+                        $sub->whereNull('end_date')->orWhere('end_date', '>=', $targetDate);
+                    })
+                    ->orderByDesc('effective_date')
+                    ->orderByDesc('id');
+            }])
             ->get();
 
         $defaultScheduleId = WorkSchedule::where('is_active', true)->value('id');
+        $existingUserIds = AttendanceRecord::where('attendance_date', $targetDate)
+            ->pluck('user_id')
+            ->flip();
+        $approvedLeaveUserIds = LeaveRequest::where('status', 'APPROVED')
+            ->whereDate('start_date', '<=', $targetDate)
+            ->whereDate('end_date', '>=', $targetDate)
+            ->pluck('user_id')
+            ->flip();
+
         $markedAbsentCount = 0;
         $markedExcusedCount = 0;
 
         foreach ($staffUsers as $staff) {
-            // ៤. ពិនិត្យមើលថាតើបុគ្គលិកនេះមាន AttendanceRecord ក្នុងថ្ងៃនោះរួចហើយឬនៅ
-            $existingRecord = AttendanceRecord::where('user_id', $staff->id)
-                ->where('attendance_date', $targetDate)
-                ->first();
+            if ($existingUserIds->has($staff->id)) {
+                continue;
+            }
 
-            if (! $existingRecord) {
-                // ៥. ពិនិត្យមើលថាតើបុគ្គលិកមានច្បាប់ឈប់សម្រាកដែលបានអនុម័ត (APPROVED Leave) ដែរឬទេ
-                $hasApprovedLeave = LeaveRequest::where('user_id', $staff->id)
-                    ->where('status', 'APPROVED')
-                    ->whereDate('start_date', '<=', $targetDate)
-                    ->whereDate('end_date', '>=', $targetDate)
-                    ->exists();
+            $scheduleId = $staff->scheduleAssignments->first()?->work_schedule_id ?? $defaultScheduleId;
 
-                if ($hasApprovedLeave) {
-                    AttendanceRecord::create([
-                        'user_id' => $staff->id,
-                        'work_schedule_id' => $defaultScheduleId,
-                        'attendance_date' => $targetDate,
-                        'overall_status' => 'EXCUSED',
-                        'total_late_minutes' => 0,
-                    ]);
-                    $markedExcusedCount++;
-                } else {
-                    AttendanceRecord::create([
-                        'user_id' => $staff->id,
-                        'work_schedule_id' => $defaultScheduleId,
-                        'attendance_date' => $targetDate,
-                        'overall_status' => 'ABSENT',
-                        'total_late_minutes' => 0,
-                    ]);
-                    $markedAbsentCount++;
-                }
+            if ($approvedLeaveUserIds->has($staff->id)) {
+                AttendanceRecord::create([
+                    'user_id' => $staff->id,
+                    'work_schedule_id' => $scheduleId,
+                    'attendance_date' => $targetDate,
+                    'overall_status' => 'EXCUSED',
+                    'total_late_minutes' => 0,
+                ]);
+                $markedExcusedCount++;
+            } else {
+                AttendanceRecord::create([
+                    'user_id' => $staff->id,
+                    'work_schedule_id' => $scheduleId,
+                    'attendance_date' => $targetDate,
+                    'overall_status' => 'ABSENT',
+                    'total_late_minutes' => 0,
+                ]);
+                $markedAbsentCount++;
             }
         }
 

@@ -8,7 +8,10 @@ use App\Models\Holiday;
 use App\Models\LeaveRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\UserScheduleAssignment;
 use App\Models\WorkSchedule;
+use App\Services\AttendanceService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
@@ -129,6 +132,29 @@ class BusinessLogicFixesTest extends TestCase
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => $this->admin->id,
             'action' => 'SETTINGS_UPDATED',
+        ]);
+    }
+
+    public function test_afternoon_check_in_never_stores_negative_late_minutes(): void
+    {
+        $schedule = WorkSchedule::first();
+        UserScheduleAssignment::create([
+            'user_id' => $this->staff->id,
+            'work_schedule_id' => $schedule->id,
+            'effective_date' => '2026-12-13',
+            'end_date' => null,
+        ]);
+
+        $this->travelTo(Carbon::create(2026, 12, 13, 18, 1, 35, 'Asia/Phnom_Penh'));
+
+        $result = app(AttendanceService::class)->recordAttendance($this->staff, '127.0.0.1', 'PHPUnit');
+
+        $this->assertSame('CHECK_IN', $result['type']);
+        $this->assertGreaterThanOrEqual(0, $result['late_minutes']);
+        $this->assertDatabaseHas('attendance_sessions', [
+            'session_type' => 'AFTERNOON',
+            'late_minutes' => $result['late_minutes'],
+            'session_status' => 'LATE',
         ]);
     }
 

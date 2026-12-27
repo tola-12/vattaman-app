@@ -4,7 +4,8 @@ use Illuminate\Support\Facades\Schedule;
 
 // ១. ដំណើរការ Mark Auto-Absent រៀងរាល់ថ្ងៃចន្ទ ដល់ សុក្រ វេលាម៉ោង 19:00 (ពេលយប់ ក្រោយចប់ការងារ)
 Schedule::command('attendance:mark-absent')
-    ->dailyAt('19:00')
+    ->weekdays()
+    ->at('19:00')
     ->timezone('Asia/Phnom_Penh')
     ->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/scheduler-absent.log'));

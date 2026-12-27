@@ -27,6 +27,8 @@ class CheckRole
         // ២. ពិនិត្យមើលថាតើគណនីត្រូវបានបិទ (Inactive) ឬទេ
         if (! $user->is_active) {
             Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
                 'email' => 'គណនីរបស់អ្នកត្រូវបានផ្អាកដំណើរការ។ សូមទាក់ទង HR/Admin។',

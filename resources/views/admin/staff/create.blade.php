@@ -29,7 +29,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">កូដសម្គាល់បុគ្គលិក *</label>
-                    <input type="text" name="employee_code" value="{{ old('employee_code') }}" required placeholder="FLC-002"
+                    <input type="text" name="employee_code" value="{{ old('employee_code') }}" required placeholder="VTM-002"
                            class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
@@ -42,7 +42,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">អាសយដ្ឋានអ៊ីមែល *</label>
-                    <input type="email" name="email" value="{{ old('email') }}" required placeholder="staff@flc.org.kh"
+                    <input type="email" name="email" value="{{ old('email') }}" required placeholder="staff@vattaman.kh"
                            class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>

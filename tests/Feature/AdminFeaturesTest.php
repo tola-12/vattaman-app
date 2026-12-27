@@ -51,6 +51,9 @@ class AdminFeaturesTest extends TestCase
         $response->assertOk();
         $response->assertSee('ផ្ទាំងតាមដានវត្តមានផ្ទាល់');
         $response->assertSee($this->staff->name);
+        $response->assertViewHas('chartLabels', fn ($labels) => count($labels) === 7);
+        $response->assertViewHas('chartOnTime', fn ($values) => count($values) === 7);
+        $response->assertViewHas('chartLate', fn ($values) => count($values) === 7);
     }
 
     public function test_admin_can_export_attendance_csv(): void
@@ -59,6 +62,16 @@ class AdminFeaturesTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    }
+
+    public function test_attendance_export_rejects_invalid_date_range(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.attendance.export', [
+            'start_date' => '2026-12-12',
+            'end_date' => '2026-12-01',
+        ]));
+
+        $response->assertSessionHasErrors('end_date');
     }
 
     public function test_admin_can_manually_adjust_attendance(): void

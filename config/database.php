@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Str;
+use Pdo\Mysql;
 
 return [
 
@@ -49,8 +50,8 @@ return [
             'host' => env('DB_HOST', 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com'),
             'port' => env('DB_PORT', '4000'),
             'database' => env('DB_DATABASE', 'flc_attendance'),
-            'username' => env('DB_USERNAME', '41m28VD3fodkVdc.root'),
-            'password' => env('DB_PASSWORD', 'QgDEnM3dUkfBAHJ1'),
+            'username' => env('DB_USERNAME', ''),
+            'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
             'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
@@ -59,7 +60,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => (function () {
+                (defined('Pdo\\Mysql::ATTR_SSL_CA') ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => (function () {
                     $envCa = env('MYSQL_ATTR_SSL_CA');
                     if (! empty($envCa) && file_exists($envCa)) {
                         return $envCa;
@@ -101,7 +102,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => (function () {
+                (defined('Pdo\\Mysql::ATTR_SSL_CA') ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => (function () {
                     $envCa = env('MYSQL_ATTR_SSL_CA');
                     if (! empty($envCa) && file_exists($envCa)) {
                         return $envCa;

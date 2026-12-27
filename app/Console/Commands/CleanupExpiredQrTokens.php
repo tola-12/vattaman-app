@@ -12,7 +12,7 @@ class CleanupExpiredQrTokens extends Command
 
     protected $description = 'សម្អាត និងលុប QR Tokens ដែលផុតកំណត់ចេញពី Database';
 
-    public function handle()
+    public function handle(): int
     {
         $days = (int) $this->option('days');
         $cutoffDate = Carbon::now('UTC')->subDays($days);
@@ -21,7 +21,7 @@ class CleanupExpiredQrTokens extends Command
 
         $deletedRows = QrToken::where('expires_at', '<', $cutoffDate)->delete();
 
-        $this->info("បានសម្អាត QR Tokens ចាស់ៗចំនួន {$deletedRows} قطعة ចេញពី Database។");
+        $this->info("បានសម្អាត QR Tokens ចាស់ៗចំនួន {$deletedRows} ចេញពី Database។");
 
         return Command::SUCCESS;
     }

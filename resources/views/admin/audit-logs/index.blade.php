@@ -91,7 +91,7 @@
                                 <div class="space-y-1.5 text-xs max-w-xl">
                                     @if(!empty($log->new_values['reason']))
                                         <div class="text-slate-800 bg-amber-50/80 p-2.5 rounded-xl border border-amber-200">
-                                            <span class="font-bold text-amber-900">មូលហេតុ៖</span> {{ $log->new_values['reason'] }}
+                                            <span class="font-bold text-amber-900">មូលហេតុ៖</span> {{ is_scalar($log->new_values['reason']) ? $log->new_values['reason'] : json_encode($log->new_values['reason'], JSON_UNESCAPED_UNICODE) }}
                                         </div>
                                     @endif
 
@@ -101,7 +101,7 @@
                                             <span class="font-bold text-rose-700 block mb-1">តម្លៃដើម (Before):</span>
                                             @if($log->old_values)
                                                 @foreach($log->old_values as $k => $v)
-                                                    <div>{{ $k }}: <span class="text-slate-600">{{ is_null($v) ? 'null' : $v }}</span></div>
+                                                    <div>{{ $k }}: <span class="text-slate-600">{{ is_null($v) ? 'null' : (is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE)) }}</span></div>
                                                 @endforeach
                                             @else
                                                 <span class="text-slate-400">គ្មាន</span>
@@ -114,7 +114,7 @@
                                             @if($log->new_values)
                                                 @foreach($log->new_values as $k => $v)
                                                     @if($k !== 'reason')
-                                                        <div>{{ $k }}: <span class="text-slate-900 font-bold">{{ is_null($v) ? 'null' : $v }}</span></div>
+                                                        <div>{{ $k }}: <span class="text-slate-900 font-bold">{{ is_null($v) ? 'null' : (is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE)) }}</span></div>
                                                     @endif
                                                 @endforeach
                                             @else
