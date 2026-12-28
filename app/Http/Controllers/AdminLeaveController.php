@@ -21,7 +21,9 @@ class AdminLeaveController extends Controller
      */
     public function index(Request $request): View
     {
-        $status = $request->input('status', 'ALL');
+        $allowedStatuses = ['ALL', 'PENDING', 'APPROVED', 'REJECTED'];
+        $rawStatus = strtoupper((string) $request->input('status', 'ALL'));
+        $status = in_array($rawStatus, $allowedStatuses, true) ? $rawStatus : 'ALL';
         $departmentId = $request->input('department_id');
         $search = $request->input('search');
 
@@ -41,7 +43,7 @@ class AdminLeaveController extends Controller
                 });
             });
 
-        $leaveRequests = $query->latest()->paginate(15)->withQueryString();
+        $leaveRequests = $query->latest()->orderByDesc('id')->paginate(15)->withQueryString();
 
         $departments = Department::all();
 
@@ -162,10 +164,6 @@ class AdminLeaveController extends Controller
      */
     public function reject(Request $request, LeaveRequest $leaveRequest): RedirectResponse
     {
-        if (! $leaveRequest->isPending()) {
-            return back()->with('error', 'សំណើសុំច្បាប់នេះត្រូវបានចាត់ចែងរួចរាល់ហើយ!');
-        }
-
         $validated = $request->validate([
             'action_reason' => ['required', 'string', 'max:500'],
         ], [
@@ -173,8 +171,14 @@ class AdminLeaveController extends Controller
             'action_reason.max' => 'មូលហេតុមិនអាចលើសពី ៥០០ តួអក្សរឡើយ',
         ]);
 
-        DB::transaction(function () use ($leaveRequest, $validated, $request) {
-            $leaveRequest->update([
+        $processed = DB::transaction(function () use ($leaveRequest, $validated, $request): bool {
+            $locked = LeaveRequest::whereKey($leaveRequest->id)->lockForUpdate()->firstOrFail();
+
+            if (! $locked->isPending()) {
+                return false;
+            }
+
+            $locked->update([
                 'status' => 'REJECTED',
                 'action_by_user_id' => Auth::id(),
                 'action_at' => now(),
@@ -185,17 +189,23 @@ class AdminLeaveController extends Controller
                 'user_id' => Auth::id(),
                 'action' => 'LEAVE_REJECTED',
                 'entity_type' => LeaveRequest::class,
-                'entity_id' => $leaveRequest->id,
+                'entity_id' => $locked->id,
                 'old_values' => ['status' => 'PENDING'],
                 'new_values' => [
                     'status' => 'REJECTED',
-                    'staff_name' => $leaveRequest->user?->name,
+                    'staff_name' => $locked->user?->name,
                     'reason' => $validated['action_reason'],
                 ],
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);
+
+            return true;
         });
+
+        if (! $processed) {
+            return back()->with('error', 'សំណើសុំច្បាប់នេះត្រូវបានចាត់ចែងរួចរាល់ហើយ!');
+        }
 
         return back()->with('success', "បានបដិសេធសំណើសុំច្បាប់សម្រាករបស់បុគ្គលិក [{$leaveRequest->user?->name}] រួចរាល់!");
     }

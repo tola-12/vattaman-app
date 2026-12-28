@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>តារាងវត្តមានប្រចាំខែ_{{ $selectedMonth }} - FLC Attendance</title>
+    <title>តារាងវត្តមានប្រចាំខែ_{{ $selectedMonth }} - Vattaman Attendance</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -120,11 +120,11 @@
         <div class="border-b-2 border-slate-900 pb-5 flex justify-between items-start">
             <div class="flex items-center space-x-3.5">
                 <div class="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center font-black text-xl shadow-md">
-                    FLC
+                    VT
                 </div>
                 <div>
                     <h1 class="text-base font-black text-slate-900 tracking-tight uppercase">មជ្ឈមណ្ឌលអ្នកដឹកនាំជំនាន់ក្រោយ</h1>
-                    <p class="text-xs text-slate-500 uppercase tracking-widest font-semibold">Future Leader Center (FLC Attendance System)</p>
+                    <p class="text-xs text-slate-500 uppercase tracking-widest font-semibold">Future Leader Center (Vattaman Attendance System)</p>
                     <p class="text-[11px] text-slate-400 mt-0.5">អាសយដ្ឋាន៖ រាជធានីភ្នំពេញ ព្រះរាជាណាចក្រកម្ពុជា</p>
                 </div>
             </div>

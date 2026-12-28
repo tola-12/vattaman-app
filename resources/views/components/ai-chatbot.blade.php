@@ -1,5 +1,5 @@
 <!-- Vattaman Floating AI Assistant Widget -->
-<div x-data="vattamanAiChat()" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50">
+<div x-data="vattamanAiChat()" class="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50">
     <!-- Chat Window -->
     <div x-show="open" x-transition
         class="mb-3 w-80 sm:w-96 bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col"

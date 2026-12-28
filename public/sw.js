@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flc-attendance-v1';
+const CACHE_NAME = 'vattaman-attendance-v1';
 const ASSETS_TO_CACHE = [
   '/manifest.json',
   '/icons/icon-192x192.png',

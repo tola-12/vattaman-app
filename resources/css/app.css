@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Only activate dark: utilities with an explicit .dark class, never OS preference */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../views/**/*.blade.php';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

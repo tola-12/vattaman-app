@@ -152,6 +152,18 @@ class AdminNewMenusTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('QR Attendance Kiosk');
+        $response->assertSee('Fullscreen Mode');
+        $response->assertSee(route('admin.qr.kiosk', ['mode' => 'tv']), false);
+        $response->assertSee(route('admin.qr.active-token'), false);
+    }
+
+    public function test_admin_can_view_qr_kiosk_in_tv_mode(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.qr.kiosk', ['mode' => 'tv']));
+
+        $response->assertOk();
+        $response->assertSee('QR Attendance Kiosk');
+        $response->assertSee('Fullscreen TV');
         $response->assertSee(route('admin.qr.active-token'), false);
     }
 

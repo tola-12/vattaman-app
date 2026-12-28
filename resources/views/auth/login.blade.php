@@ -13,18 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Kantumruy Pro"', 'Inter', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-center items-center p-4">
 
@@ -56,6 +45,16 @@
                 </p>
             </div>
 
+            <!-- Success Alert (e.g. after logout) -->
+            @if (session('success'))
+                <div class="mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
+                    <svg class="w-4 h-4 flex-shrink-0 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>{{ session('success') }}</span>
+                </div>
+            @endif
+
             <!-- Error Alert -->
             @if ($errors->any())
                 <div class="mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
@@ -68,7 +67,7 @@
             @endif
 
             <!-- Login Form -->
-            <form method="POST" action="{{ route('login') }}" class="space-y-4">
+            <form id="loginForm" method="POST" action="{{ route('login') }}" class="space-y-4">
                 @csrf
 
                 <div>
@@ -76,6 +75,7 @@
                         អ៊ីមែល (Email Address)
                     </label>
                     <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
+                        autocomplete="email" inputmode="email"
                         placeholder="name@vattaman.kh"
                         class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition">
                 </div>
@@ -88,9 +88,11 @@
                     </div>
                     <div class="relative">
                         <input id="password" type="password" name="password" required
+                            autocomplete="current-password"
                             placeholder="••••••••"
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition pr-12">
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition pr-14">
                         <button type="button" onclick="togglePassword(this)"
+                            aria-label="បង្ហាញ ឬលាក់ពាក្យសម្ងាត់" aria-pressed="false"
                             class="absolute inset-y-0 right-3 flex items-center text-xs font-medium text-slate-400 hover:text-slate-600">
                             បង្ហាញ
                         </button>
@@ -104,8 +106,8 @@
                     </label>
                 </div>
 
-                <button type="submit"
-                    class="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-emerald-600 hover:opacity-95 text-white font-semibold rounded-xl text-sm shadow-md shadow-emerald-500/15 transition">
+                <button id="loginSubmitBtn" type="submit"
+                    class="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-emerald-600 hover:opacity-95 disabled:opacity-60 text-white font-semibold rounded-xl text-sm shadow-md shadow-emerald-500/15 transition">
                     ចូលប្រើប្រាស់ (Sign In)
                 </button>
             </form>
@@ -152,11 +154,28 @@
             const isPassword = pwdInput.type === 'password';
             pwdInput.type = isPassword ? 'text' : 'password';
             btn.textContent = isPassword ? 'លាក់' : 'បង្ហាញ';
+            btn.setAttribute('aria-pressed', isPassword ? 'true' : 'false');
         }
 
         function fillDemo(email, password) {
             document.getElementById('email').value = email;
             document.getElementById('password').value = password;
+        }
+
+        const loginForm = document.getElementById('loginForm');
+        const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+        const defaultSubmitText = loginSubmitBtn ? loginSubmitBtn.textContent : '';
+
+        if (loginForm && loginSubmitBtn) {
+            loginForm.addEventListener('submit', () => {
+                loginSubmitBtn.disabled = true;
+                loginSubmitBtn.textContent = 'កំពុងផ្ទៀងផ្ទាត់...';
+            });
+
+            window.addEventListener('pageshow', () => {
+                loginSubmitBtn.disabled = false;
+                loginSubmitBtn.textContent = defaultSubmitText;
+            });
         }
     </script>
 </body>

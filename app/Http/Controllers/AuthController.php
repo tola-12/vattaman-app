@@ -57,7 +57,7 @@ class AuthController extends Controller
 
                 return back()->withErrors([
                     'email' => 'គណនីរបស់អ្នកត្រូវបានផ្អាកដំណើរការ។',
-                ]);
+                ])->onlyInput('email');
             }
 
             return $this->redirectBasedOnRole($user);

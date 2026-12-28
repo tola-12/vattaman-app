@@ -29,6 +29,7 @@ class AuditLogController extends Controller
                 $query->whereDate('created_at', '<=', $endDate);
             })
             ->latest()
+            ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
 

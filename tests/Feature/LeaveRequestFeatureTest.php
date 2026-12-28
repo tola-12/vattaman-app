@@ -165,4 +165,33 @@ class LeaveRequestFeatureTest extends TestCase
             'action' => 'LEAVE_REJECTED',
         ]);
     }
+
+    public function test_admin_cannot_reject_already_processed_leave_request(): void
+    {
+        $leave = LeaveRequest::create([
+            'user_id' => $this->staff->id,
+            'leave_type' => 'ANNUAL',
+            'start_date' => now()->toDateString(),
+            'end_date' => now()->toDateString(),
+            'session_type' => 'FULL_DAY',
+            'reason' => 'ចង់សម្រាក',
+            'status' => 'APPROVED',
+            'action_by_user_id' => $this->admin->id,
+            'action_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)->patch(route('admin.leaves.reject', $leave), [
+            'action_reason' => 'ព្យាយាមបដិសេធឡើងវិញ',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+
+        $leave->refresh();
+        $this->assertEquals('APPROVED', $leave->status);
+        $this->assertDatabaseMissing('audit_logs', [
+            'action' => 'LEAVE_REJECTED',
+            'entity_id' => $leave->id,
+        ]);
+    }
 }

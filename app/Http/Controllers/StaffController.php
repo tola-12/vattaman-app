@@ -40,6 +40,7 @@ class StaffController extends Controller
                 $query->where('employment_type', $employmentType);
             })
             ->latest()
+            ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 
@@ -51,7 +52,9 @@ class StaffController extends Controller
     // ២. បង្ហាញ Form បង្កើតបុគ្គលិកថ្មី
     public function create()
     {
-        $roles = Role::all();
+        $roles = Auth::user()?->isSystemAdmin()
+            ? Role::all()
+            : Role::where('name', '!=', 'system_admin')->get();
         $departments = Department::all();
         $schedules = WorkSchedule::where('is_active', true)->get();
 
@@ -114,10 +117,16 @@ class StaffController extends Controller
     // ៤. បង្ហាញ Form កែសម្រួលព័ត៌មានបុគ្គលិក
     public function edit(User $staff)
     {
-        $roles = Role::all();
+        if ($staff->isSystemAdmin() && ! Auth::user()?->isSystemAdmin()) {
+            abort(403, 'អ្នកមិនមានសិទ្ធិកែប្រែគណនី System Admin ទេ។');
+        }
+
+        $roles = Auth::user()?->isSystemAdmin()
+            ? Role::all()
+            : Role::where('name', '!=', 'system_admin')->get();
         $departments = Department::all();
         $schedules = WorkSchedule::where('is_active', true)->get();
-        $currentSchedule = $staff->scheduleAssignments()->latest('effective_date')->first();
+        $currentSchedule = $staff->scheduleAssignments()->latest('effective_date')->latest('id')->first();
 
         return view('admin.staff.edit', compact('staff', 'roles', 'departments', 'schedules', 'currentSchedule'));
     }
@@ -162,7 +171,7 @@ class StaffController extends Controller
             $staff->update($dataToUpdate);
 
             // ពិនិត្យមើលថាតើមានការផ្លាស់ប្តូរកាលវិភាគការងារដែរឬទេ
-            $latestAssignment = $staff->scheduleAssignments()->latest('effective_date')->first();
+            $latestAssignment = $staff->scheduleAssignments()->latest('effective_date')->latest('id')->first();
             if (! $latestAssignment || $latestAssignment->work_schedule_id != $validated['work_schedule_id']) {
                 UserScheduleAssignment::create([
                     'user_id' => $staff->id,
@@ -181,6 +190,11 @@ class StaffController extends Controller
         // ការពារកុំឱ្យ Admin បិទគណនីខ្លួនឯង
         if ($staff->id === Auth::id()) {
             return back()->with('error', 'លោកអ្នកមិនអាចបិទដំណើរការគណនីផ្ទាល់ខ្លួនបានឡើយ!');
+        }
+
+        // ការពារកុំឱ្យ HR Admin ផ្អាក ឬបើកគណនី System Admin
+        if ($staff->isSystemAdmin() && ! Auth::user()?->isSystemAdmin()) {
+            abort(403, 'អ្នកមិនមានសិទ្ធិផ្អាក ឬបើកដំណើរការគណនី System Admin ទេ។');
         }
 
         $staff->update(['is_active' => ! $staff->is_active]);

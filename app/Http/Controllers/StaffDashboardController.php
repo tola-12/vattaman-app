@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AttendanceRecord;
 use App\Models\Holiday;
 use App\Models\WorkSchedule;
 use Carbon\Carbon;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StaffDashboardController extends Controller
 {
@@ -234,5 +236,59 @@ class StaffDashboardController extends Controller
         ]);
 
         return back()->with('success', 'ពាក្យសម្ងាត់របស់អ្នកត្រូវបានផ្លាស់ប្តូរដោយជោគជ័យ!');
+    }
+
+    /**
+     * ទាញយករបាយការណ៍វត្តមានប្រចាំខែផ្ទាល់ខ្លួនរបស់បុគ្គលិកជា CSV
+     */
+    public function exportReport(Request $request): StreamedResponse
+    {
+        $validated = $request->validate([
+            'month' => ['nullable', 'date_format:Y-m'],
+        ]);
+
+        $month = $validated['month'] ?? Carbon::now('Asia/Phnom_Penh')->format('Y-m');
+        $start = Carbon::createFromFormat('Y-m', $month, 'Asia/Phnom_Penh')->startOfMonth();
+        $end = Carbon::createFromFormat('Y-m', $month, 'Asia/Phnom_Penh')->endOfMonth();
+        $user = $request->user();
+
+        $records = AttendanceRecord::with('sessions')
+            ->where('user_id', $user->id)
+            ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
+            ->orderBy('attendance_date')
+            ->get();
+
+        $fileName = 'vattaman_my_report_'.($user->employee_code ?? $user->id).'_'.$month.'.csv';
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+        ];
+
+        $callback = function () use ($records, $user): void {
+            $file = fopen('php://output', 'w');
+            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($file, ['បុគ្គលិក', $user->name.' ('.($user->employee_code ?? '').')']);
+            fputcsv($file, []);
+            fputcsv($file, ['កាលបរិច្ឆេទ', 'ព្រឹក ចូល', 'ព្រឹក ចេញ', 'រសៀល ចូល', 'រសៀល ចេញ', 'នាទីយឺត', 'ស្ថានភាព']);
+
+            foreach ($records as $rec) {
+                $m = $rec->sessions->where('session_type', 'MORNING')->first();
+                $a = $rec->sessions->where('session_type', 'AFTERNOON')->first();
+
+                fputcsv($file, [
+                    $rec->attendance_date->format('Y-m-d'),
+                    $m?->check_in_time ? Carbon::parse($m->check_in_time)->format('H:i') : '-',
+                    $m?->check_out_time ? Carbon::parse($m->check_out_time)->format('H:i') : '-',
+                    $a?->check_in_time ? Carbon::parse($a->check_in_time)->format('H:i') : '-',
+                    $a?->check_out_time ? Carbon::parse($a->check_out_time)->format('H:i') : '-',
+                    (int) $rec->total_late_minutes,
+                    $rec->overall_status,
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 }

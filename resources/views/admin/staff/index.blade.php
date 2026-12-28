@@ -21,7 +21,7 @@
 
     <!-- Filter & Search -->
     <div class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs">
-        <form method="GET" action="{{ route('admin.staff.index') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3.5 text-xs font-medium">
+        <form method="GET" action="{{ route('admin.staff.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs font-medium">
             <div>
                 <label class="block text-slate-600 mb-1 font-semibold">ស្វែងរកបុគ្គលិក</label>
                 <input type="text" name="search" value="{{ $search }}" placeholder="ឈ្មោះ, អ៊ីមែល, ឬកូដសម្គាល់..."
@@ -68,94 +68,98 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                    <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider font-bold">
-                        <th class="p-4">កូដបុគ្គលិក</th>
-                        <th class="p-4">ឈ្មោះបុគ្គលិក</th>
-                        <th class="p-4">ដេប៉ាតឺម៉ង់</th>
-                        <th class="p-4 text-center">ប្រភេទការងារ</th>
-                        <th class="p-4">តួនាទី</th>
-                        <th class="p-4 text-center">ស្ថានភាព</th>
-                        <th class="p-4 text-right">សកម្មភាព</th>
+                    <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-600 text-[11px] uppercase tracking-wider font-bold">
+                        <th class="px-3.5 py-3.5 whitespace-nowrap">កូដបុគ្គលិក</th>
+                        <th class="px-3.5 py-3.5">ឈ្មោះបុគ្គលិក</th>
+                        <th class="px-3.5 py-3.5 whitespace-nowrap">ដេប៉ាតឺម៉ង់</th>
+                        <th class="px-3.5 py-3.5 text-center whitespace-nowrap">ប្រភេទការងារ</th>
+                        <th class="px-3.5 py-3.5 whitespace-nowrap">តួនាទី</th>
+                        <th class="px-3.5 py-3.5 text-center whitespace-nowrap">ស្ថានភាព</th>
+                        <th class="px-3.5 py-3.5 text-right whitespace-nowrap sticky right-0 bg-slate-50 border-l border-slate-200/80">សកម្មភាព</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($users as $user)
-                        <tr class="hover:bg-slate-50/80 transition">
-                            <td class="p-4 font-mono font-bold text-blue-700">{{ $user->employee_code }}</td>
-                            <td class="p-4">
-                                <div class="flex items-center space-x-3">
+                        <tr class="group hover:bg-slate-50/80 transition">
+                            <td class="px-3.5 py-3 font-mono font-bold text-blue-700 whitespace-nowrap text-xs">{{ $user->employee_code }}</td>
+                            <td class="px-3.5 py-3 max-w-[230px]">
+                                <div class="flex items-center space-x-2.5 min-w-0">
                                     <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-100 to-emerald-100 text-blue-700 font-bold flex items-center justify-center text-xs flex-shrink-0">
                                         {{ mb_substr($user->name, 0, 1) }}
                                     </div>
-                                    <div>
-                                        <div class="font-bold text-slate-800">{{ $user->name }}</div>
-                                        <div class="text-[11px] text-slate-400">{{ $user->email }}</div>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-slate-800 truncate" title="{{ $user->name }}">{{ $user->name }}</div>
+                                        <div class="text-[11px] text-slate-400 truncate" title="{{ $user->email }}">{{ $user->email }}</div>
                                     </div>
                                 </div>
                             </td>
-                            <td class="p-4 text-slate-600">
-                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs">
+                            <td class="px-3.5 py-3 text-slate-600 whitespace-nowrap">
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium text-[11px]">
                                     {{ $user->department?->name ?? 'មិនទាន់កំណត់' }}
                                 </span>
                             </td>
-                            <td class="p-4 text-center whitespace-nowrap">
+                            <td class="px-3.5 py-3 text-center whitespace-nowrap">
                                 @if(strtoupper((string) $user->employment_type) === 'PART_TIME')
-                                    <span class="px-2.5 py-1 text-xs rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                    <span class="px-2.5 py-1 text-[11px] rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                         🟡 ក្រៅម៉ោង
                                     </span>
                                 @elseif(strtoupper((string) $user->employment_type) === 'INTERN')
-                                    <span class="px-2.5 py-1 text-xs rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span class="px-2.5 py-1 text-[11px] rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         🟢 កម្មសិក្សា
                                     </span>
                                 @else
-                                    <span class="px-2.5 py-1 text-xs rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                    <span class="px-2.5 py-1 text-[11px] rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200">
                                         🔵 ពេញម៉ោង
                                     </span>
                                 @endif
                             </td>
-                            <td class="p-4">
-                                <span class="px-2.5 py-1 text-xs rounded-full font-bold {{ $user->isStaff() ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
+                            <td class="px-3.5 py-3 whitespace-nowrap">
+                                <span class="px-2.5 py-1 text-[11px] rounded-full font-bold {{ $user->isStaff() ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
                                     {{ $user->role?->display_name ?? 'បុគ្គលិក' }}
                                 </span>
                             </td>
-                            <td class="p-4 text-center">
+                            <td class="px-3.5 py-3 text-center whitespace-nowrap">
                                 @if($user->is_active)
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         ● សកម្ម
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                                         ● ផ្អាក
                                     </span>
                                 @endif
                             </td>
-                            <td class="p-4 text-right space-x-2 whitespace-nowrap">
-                                <a href="{{ route('admin.staff.edit', $user) }}"
-                                    class="px-2.5 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-bold transition">
-                                    កែសម្រួល
-                                </a>
+                            <td class="px-3.5 py-3 text-right space-x-1 whitespace-nowrap sticky right-0 bg-white group-hover:bg-slate-50 border-l border-slate-100">
+                                @if(! $user->isSystemAdmin() || auth()->user()?->isSystemAdmin())
+                                    <a href="{{ route('admin.staff.edit', $user) }}"
+                                        class="inline-block px-2.5 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-[11px] font-bold transition">
+                                        កែសម្រួល
+                                    </a>
 
-                                @if($user->id !== auth()->id())
-                                    <form action="{{ route('admin.staff.toggle', $user) }}" method="POST" class="inline">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit"
-                                            class="px-2.5 py-1 rounded-lg text-xs font-bold transition {{ $user->is_active ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' }}"
-                                            onclick="return confirm('តើអ្នកពិតជាចង់ផ្លាស់ប្តូរស្ថានភាពគណនីនេះមែនទេ?')">
-                                            {{ $user->is_active ? 'ផ្អាក' : 'បើក' }}
-                                        </button>
-                                    </form>
+                                    @if($user->id !== auth()->id())
+                                        <form action="{{ route('admin.staff.toggle', $user) }}" method="POST" class="inline">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition {{ $user->is_active ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' }}"
+                                                onclick="return confirm('តើអ្នកពិតជាចង់ផ្លាស់ប្តូរស្ថានភាពគណនីនេះមែនទេ?')">
+                                                {{ $user->is_active ? 'ផ្អាក' : 'បើក' }}
+                                            </button>
+                                        </form>
 
-                                    <form action="{{ route('admin.staff.destroy', $user) }}" method="POST" class="inline delete-staff-form"
-                                        data-name="{{ $user->name }}"
-                                        data-has-records="{{ $user->attendance_records_count > 0 ? 'true' : 'false' }}"
-                                        data-records-count="{{ $user->attendance_records_count }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-xs font-bold transition" title="លុបបុគ្គលិក">
-                                            លុប
-                                        </button>
-                                    </form>
+                                        <form action="{{ route('admin.staff.destroy', $user) }}" method="POST" class="inline delete-staff-form"
+                                            data-name="{{ $user->name }}"
+                                            data-has-records="{{ $user->attendance_records_count > 0 ? 'true' : 'false' }}"
+                                            data-records-count="{{ $user->attendance_records_count }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-[11px] font-bold transition" title="លុបបុគ្គលិក">
+                                                លុប
+                                            </button>
+                                        </form>
+                                    @endif
+                                @else
+                                    <span class="text-[11px] text-slate-400">ការពារ</span>
                                 @endif
                             </td>
                         </tr>
@@ -169,9 +173,11 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-4 border-t border-slate-100">
-            {{ $users->links() }}
-        </div>
+        @if($users->hasPages())
+            <div class="p-4 border-t border-slate-100">
+                {{ $users->links() }}
+            </div>
+        @endif
     </div>
 </div>
 

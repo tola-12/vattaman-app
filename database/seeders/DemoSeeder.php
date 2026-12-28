@@ -51,6 +51,18 @@ class DemoSeeder extends Seeder
             ]
         );
 
+        User::firstOrCreate(
+            ['email' => 'hr@vattaman.kh'],
+            [
+                'name' => 'សុខ ម៉ាលី (HR)',
+                'employee_code' => 'VTM-HR-001',
+                'password' => Hash::make('password123'),
+                'role_id' => $hrRole->id,
+                'department_id' => $deptFin->id,
+                'is_active' => true,
+            ]
+        );
+
         // ៤. បង្កើតបុគ្គលិក ១៥ នាក់
         $staffNames = [
             'កែវ វិសាល', 'សុខ ចន្ទា', 'លី សុជាតា', 'ចាន់ ដារ៉ា', 'ពេជ្រ សុវណ្ណារី',

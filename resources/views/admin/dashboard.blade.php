@@ -4,14 +4,14 @@
 
 @section('content')
 @php
-    $todayStr = \Carbon\Carbon::now('Asia/Phnom_Penh')->toDateString();
-    $totalStaffCount = $totalStaff ?? rescue(fn () => \App\Models\User::whereHas('role', fn ($q) => $q->where('name', 'staff'))->count(), 0);
-    $activeStaffCount = $activeStaff ?? rescue(fn () => \App\Models\User::whereHas('role', fn ($q) => $q->where('name', 'staff'))->where('is_active', true)->count(), 0);
-    $deptCount = $totalDepartments ?? rescue(fn () => \App\Models\Department::count(), 0);
-    $pendingLeavesCount = rescue(fn () => \App\Models\LeaveRequest::where('status', 'PENDING')->count(), 0);
-    $todayPresentCount = rescue(fn () => \App\Models\AttendanceRecord::where('attendance_date', $todayStr)->whereIn('overall_status', ['PRESENT', 'LATE'])->count(), 0);
+    $totalStaffCount = $totalStaff ?? 0;
+    $activeStaffCount = $activeStaff ?? 0;
+    $deptCount = $totalDepartments ?? 0;
+    $pendingLeavesCount = $pendingLeaves ?? 0;
+    $todayPresentCount = $todayPresent ?? 0;
+    $todayOnTimeCount = $todayOnTime ?? 0;
     $punctualityRate = $todayPresentCount > 0
-        ? round((rescue(fn () => \App\Models\AttendanceRecord::where('attendance_date', $todayStr)->where('overall_status', 'PRESENT')->count(), 0) / $todayPresentCount) * 100, 1)
+        ? round(($todayOnTimeCount / $todayPresentCount) * 100, 1)
         : 100;
 @endphp
 
@@ -29,7 +29,7 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-3">
-            <a href="{{ route('admin.qr.kiosk') }}" target="_blank"
+            <a href="{{ route('admin.qr.kiosk') }}"
                class="px-5 py-3 bg-white text-blue-700 hover:bg-blue-50 font-semibold rounded-2xl text-sm shadow-md transition flex items-center space-x-2">
                 <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>

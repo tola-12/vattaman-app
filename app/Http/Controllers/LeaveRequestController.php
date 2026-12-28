@@ -13,9 +13,11 @@ class LeaveRequestController extends Controller
     public function index()
     {
         $leaveRequests = LeaveRequest::with(['user.department', 'actionBy'])
-            ->orderByRaw("FIELD(status, 'pending', 'approved', 'rejected')")
+            ->orderByRaw("CASE status WHEN 'PENDING' THEN 1 WHEN 'APPROVED' THEN 2 WHEN 'REJECTED' THEN 3 ELSE 4 END")
             ->latest()
-            ->paginate(15);
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
 
         return view('admin.leaves.index', compact('leaveRequests'));
     }

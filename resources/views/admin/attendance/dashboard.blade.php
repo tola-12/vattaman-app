@@ -173,7 +173,7 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
             <h1 class="text-xl sm:text-2xl font-black tracking-tight">ផ្ទាំងតាមដានវត្តមានបុគ្គលិក</h1>
             <p class="text-blue-100 text-xs sm:text-sm max-w-xl">
-                តាមដានការស្កេនវត្តមានរបស់បុគ្គលិក FLC តាមកាលបរិច្ឆេទ ត្រួតពិនិត្យម៉ោងយឺត និងទាញយករបាយការណ៍។
+                តាមដានការស្កេនវត្តមានរបស់បុគ្គលិក Vattaman តាមកាលបរិច្ឆេទ ត្រួតពិនិត្យម៉ោងយឺត និងទាញយករបាយការណ៍។
             </p>
         </div>
 

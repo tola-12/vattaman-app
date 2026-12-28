@@ -209,4 +209,34 @@ class AdminFeaturesTest extends TestCase
         $response->assertSessionHas('error');
         $this->assertDatabaseHas('users', ['id' => $adjuster->id]);
     }
+
+    public function test_staff_pagination_page_two_is_deterministic_and_renders_error_flash(): void
+    {
+        $staffRole = Role::where('name', 'staff')->firstOrFail();
+        $department = Department::firstOrFail();
+        $sameTimestamp = now()->startOfMinute();
+
+        User::factory()->count(12)->create([
+            'role_id' => $staffRole->id,
+            'department_id' => $department->id,
+            'is_active' => true,
+            'created_at' => $sameTimestamp,
+            'updated_at' => $sameTimestamp,
+        ]);
+
+        $pageOne = $this->actingAs($this->admin)->get(route('admin.staff.index', ['page' => 1]));
+        $pageOne->assertOk();
+        $pageOneIds = collect($pageOne->viewData('users')->items())->pluck('id');
+
+        $pageTwo = $this->actingAs($this->admin)
+            ->withSession(['error' => 'Test staff error message'])
+            ->get(route('admin.staff.index', ['page' => 2]));
+
+        $pageTwo->assertOk();
+        $pageTwo->assertSee('Test staff error message');
+        $pageTwoIds = collect($pageTwo->viewData('users')->items())->pluck('id');
+
+        $this->assertNotEmpty($pageTwoIds);
+        $this->assertCount(0, $pageOneIds->intersect($pageTwoIds));
+    }
 }

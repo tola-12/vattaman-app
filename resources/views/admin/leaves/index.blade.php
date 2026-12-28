@@ -8,7 +8,7 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
             <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">គ្រប់គ្រងច្បាប់សម្រាក</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">ពិនិត្យ យល់ព្រម ឬបដិសេធសំណើសុំច្បាប់សម្រាករបស់បុគ្គលិក FLC</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">ពិនិត្យ យល់ព្រម ឬបដិសេធសំណើសុំច្បាប់សម្រាករបស់បុគ្គលិក Vattaman</p>
         </div>
     </div>
 
@@ -100,48 +100,64 @@
     <!-- Leave Requests Table Card -->
     <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <table class="w-full text-center border-collapse text-xs sm:text-sm">
                 <thead>
-                    <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider font-bold">
-                        <th class="p-4">បុគ្គលិក</th>
-                        <th class="p-4">ប្រភេទច្បាប់</th>
-                        <th class="p-4">កាលបរិច្ឆេទ & វេន</th>
-                        <th class="p-4">មូលហេតុ</th>
-                        <th class="p-4 text-center">ស្ថានភាព</th>
-                        <th class="p-4 text-right">សកម្មភាព</th>
+                    <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-600 text-[11px] uppercase tracking-wider font-bold">
+                        <th class="px-3 py-3.5 text-left">បុគ្គលិក</th>
+                        <th class="px-3 py-3.5 text-center">ប្រភេទច្បាប់</th>
+                        <th class="px-3 py-3.5 text-center">កាលបរិច្ឆេទ & វេន</th>
+                        <th class="px-3 py-3.5 text-center">មូលហេតុ</th>
+                        <th class="px-3 py-3.5 text-center">ស្ថានភាព</th>
+                        <th class="px-3 py-3.5 text-center sticky right-0 bg-slate-50 border-l border-slate-200/80">សកម្មភាព</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($leaveRequests as $leave)
-                        <tr class="hover:bg-slate-50/80 transition">
-                            <td class="p-4 whitespace-nowrap">
-                                <div class="flex items-center space-x-3">
+                        @php
+                            $shortLeaveType = match ($leave->leave_type) {
+                                'SICK' => 'ច្បាប់ឈឺ',
+                                'ANNUAL' => 'ប្រចាំឆ្នាំ',
+                                'PERSONAL' => 'ធុរៈផ្ទាល់ខ្លួន',
+                                'OTHER' => 'ផ្សេងៗ',
+                                default => (string) $leave->leave_type,
+                            };
+                            $shortSessionType = match ($leave->session_type) {
+                                'FULL_DAY' => 'ពេញមួយថ្ងៃ',
+                                'MORNING' => 'ពេលព្រឹក',
+                                'AFTERNOON' => 'ពេលរសៀល',
+                                default => (string) ($leave->session_type ?? 'ពេញមួយថ្ងៃ'),
+                            };
+                        @endphp
+                        <tr class="group hover:bg-slate-50/80 transition">
+                            <td class="px-3 py-3 max-w-[200px] text-left">
+                                <div class="flex items-center justify-start space-x-2.5 min-w-0">
                                     <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs flex-shrink-0">
                                         {{ mb_substr($leave->user?->name ?? 'U', 0, 1) }}
                                     </div>
-                                    <div>
-                                        <div class="font-bold text-slate-800">{{ $leave->user?->name }}</div>
-                                        <div class="text-[11px] text-slate-400">
+                                    <div class="min-w-0 text-left">
+                                        <div class="font-bold text-slate-800 truncate" title="{{ $leave->user?->name }}">{{ $leave->user?->name }}</div>
+                                        <div class="text-[11px] text-slate-400 truncate" title="{{ $leave->user?->employee_code }} • {{ $leave->user?->department?->name ?? 'មិនទាន់កំណត់' }}">
                                             {{ $leave->user?->employee_code }} • {{ $leave->user?->department?->name ?? 'មិនទាន់កំណត់' }}
                                         </div>
                                     </div>
                                 </div>
                             </td>
-                            <td class="p-4 whitespace-nowrap">
-                                <span class="px-2.5 py-1 text-xs rounded-full font-bold {{ $leave->leave_type === 'SICK' ? 'bg-rose-50 text-rose-700 border border-rose-200' : ($leave->leave_type === 'ANNUAL' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-purple-50 text-purple-700 border border-purple-200') }}">
-                                    {{ $leave->leave_type_khmer }}
+                            <td class="px-3 py-3 whitespace-nowrap text-center">
+                                <span title="{{ $leave->leave_type_khmer }}"
+                                    class="px-2 py-1 text-[11px] rounded-full font-bold {{ $leave->leave_type === 'SICK' ? 'bg-rose-50 text-rose-700 border border-rose-200' : ($leave->leave_type === 'ANNUAL' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-purple-50 text-purple-700 border border-purple-200') }}">
+                                    {{ $shortLeaveType }}
                                 </span>
                             </td>
-                            <td class="p-4 whitespace-nowrap">
-                                <div class="font-bold text-slate-800 font-mono text-xs">
-                                    {{ $leave->start_date->format('d/m/Y') }} 
+                            <td class="px-3 py-3 whitespace-nowrap text-center">
+                                <div class="font-bold text-slate-800 font-mono text-[11px]">
+                                    {{ $leave->start_date->format('d/m/Y') }}
                                     @if($leave->start_date->toDateString() !== $leave->end_date->toDateString())
-                                        ដល់ {{ $leave->end_date->format('d/m/Y') }}
+                                        – {{ $leave->end_date->format('d/m/Y') }}
                                     @endif
                                 </div>
-                                <div class="text-[11px] text-slate-500 font-medium">{{ $leave->session_type_khmer }}</div>
+                                <div class="text-[11px] text-slate-500 font-medium" title="{{ $leave->session_type_khmer }}">{{ $shortSessionType }}</div>
                             </td>
-                            <td class="p-4 max-w-xs">
+                            <td class="px-3 py-3 max-w-[180px] text-center">
                                 <p class="text-xs text-slate-700 truncate" title="{{ $leave->reason }}">{{ $leave->reason }}</p>
                                 @if($leave->action_reason)
                                     <p class="text-[11px] text-slate-400 mt-0.5 truncate" title="កំណត់សម្គាល់ HR៖ {{ $leave->action_reason }}">
@@ -149,40 +165,44 @@
                                     </p>
                                 @endif
                             </td>
-                            <td class="p-4 text-center whitespace-nowrap">
-                                @if($leave->status === 'PENDING')
-                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            <td class="px-3 py-3 text-center whitespace-nowrap">
+                                @if($leave->isPending())
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                         ● កំពុងរង់ចាំ
                                     </span>
-                                @elseif($leave->status === 'APPROVED')
-                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                @elseif($leave->isApproved())
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         ✓ បានអនុម័ត
                                     </span>
-                                @else
-                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                @elseif($leave->isRejected())
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                                         ✕ បានបដិសេធ
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                        {{ $leave->status }}
                                     </span>
                                 @endif
                             </td>
-                            <td class="p-4 text-right whitespace-nowrap space-x-1.5">
+                            <td class="px-3 py-3 text-center whitespace-nowrap space-x-1 sticky right-0 bg-white group-hover:bg-slate-50 border-l border-slate-100">
                                 @if($leave->isPending())
                                     <!-- Approve Form -->
                                     <form action="{{ route('admin.leaves.approve', $leave) }}" method="POST" class="inline"
                                         onsubmit="return confirm('តើអ្នកពិតជាចង់អនុម័តច្បាប់សម្រាកនេះមែនទេ? ប្រព័ន្ធនឹងកត់ត្រាវត្តមានថ្ងៃនោះជា [EXCUSED] ដោយស្វ័យប្រវត្តិ។')">
                                         @csrf
                                         @method('PATCH')
-                                        <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs">
+                                        <button type="submit" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold transition shadow-xs">
                                             យល់ព្រម
                                         </button>
                                     </form>
 
                                     <!-- Reject Button (Trigger Modal) -->
-                                    <button type="button" onclick="openRejectModal({{ $leave->id }}, '{{ addslashes($leave->user?->name) }}')"
-                                        class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-bold transition">
+                                    <button type="button" onclick="openRejectModal({{ $leave->id }}, {{ Js::from($leave->user?->name ?? '') }})"
+                                        class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-[11px] font-bold transition">
                                         បដិសេធ
                                     </button>
                                 @else
-                                    <span class="text-xs text-slate-400">
+                                    <span class="text-[11px] text-slate-400">
                                         {{ $leave->actionBy?->name ?? 'Admin' }} ({{ $leave->action_at?->format('d/m H:i') }})
                                     </span>
                                 @endif
@@ -242,9 +262,11 @@
 
 @push('scripts')
 <script>
+    const rejectUrlTemplate = @json(route('admin.leaves.reject', ['leaveRequest' => '__ID__']));
+
     function openRejectModal(leaveId, staffName) {
         document.getElementById('rejectStaffName').innerText = staffName;
-        document.getElementById('rejectForm').action = `/admin/leaves/${leaveId}/reject`;
+        document.getElementById('rejectForm').action = rejectUrlTemplate.replace('__ID__', leaveId);
         document.getElementById('rejectModal').classList.remove('hidden');
     }
 

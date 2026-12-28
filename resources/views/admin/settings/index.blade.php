@@ -71,7 +71,7 @@
                         <label class="block font-bold text-slate-700 mb-1">របៀបគណនាយឺត (Late Mode) *</label>
                         <select name="late_mode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-800 bg-white focus:ring-2 focus:ring-blue-500">
                             <option value="flag_after" {{ ($settings['late.mode'] ?? '') == 'flag_after' ? 'selected' : '' }}>
-                                Mode B (FLC Standard): បើលើសកំណត់ គិតយឺតរាប់ពីម៉ោងដើម (08:00 ឬ 14:00) មកវិញ
+                                Mode B (Vattaman Standard): បើលើសកំណត់ គិតយឺតរាប់ពីម៉ោងដើម (08:00 ឬ 14:00) មកវិញ
                             </option>
                             <option value="exact" {{ ($settings['late.mode'] ?? '') == 'exact' ? 'selected' : '' }}>
                                 Exact Mode: គិតយឺតចាប់ពីនាទីដែលលើសប៉ុណ្ណោះ
@@ -93,6 +93,62 @@
                 </div>
             </div>
 
+            <!-- Section 3: GPS Geofencing -->
+            <div class="space-y-3 pt-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-2">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                            📍
+                        </div>
+                        <span>ទីតាំងការិយាល័យ & GPS Geofencing</span>
+                    </h2>
+
+                    <button type="button" onclick="fillOfficeGps()"
+                        class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-semibold transition">
+                        📍 ទាញយកទីតាំងបច្ចុប្បន្ន
+                    </button>
+                </div>
+
+                <div class="space-y-4 bg-slate-50/80 p-5 rounded-2xl border border-slate-100">
+                    <label class="inline-flex items-center space-x-2.5 cursor-pointer">
+                        <input type="hidden" name="geofence_enabled" value="0">
+                        <input type="checkbox" name="geofence_enabled" value="1"
+                            {{ old('geofence_enabled', $settings['geofence.enabled'] ?? '0') == '1' ? 'checked' : '' }}
+                            class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                        <span class="font-bold text-slate-700">បើកដំណើរការការផ្ទៀងផ្ទាត់ទីតាំង GPS ពេលបុគ្គលិកស្កេន</span>
+                    </label>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Latitude ការិយាល័យ</label>
+                            <input type="number" step="any" id="geofenceOfficeLat" name="geofence_office_lat"
+                                value="{{ old('geofence_office_lat', $settings['geofence.office_lat'] ?? '') }}"
+                                placeholder="11.5564"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 bg-white focus:ring-2 focus:ring-blue-500 font-mono">
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Longitude ការិយាល័យ</label>
+                            <input type="number" step="any" id="geofenceOfficeLng" name="geofence_office_lng"
+                                value="{{ old('geofence_office_lng', $settings['geofence.office_lng'] ?? '') }}"
+                                placeholder="104.9282"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 bg-white focus:ring-2 focus:ring-blue-500 font-mono">
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">រង្វង់អនុញ្ញាត (ម៉ែត្រ)</label>
+                            <input type="number" name="geofence_radius_meters"
+                                value="{{ old('geofence_radius_meters', $settings['geofence.radius_meters'] ?? 150) }}"
+                                min="10" max="5000"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 bg-white focus:ring-2 focus:ring-blue-500 font-mono">
+                        </div>
+                    </div>
+                    <p id="geofenceStatus" class="text-[11px] text-slate-400">
+                        នៅពេលបើក បុគ្គលិកត្រូវស្ថិតនៅក្នុងរង្វង់ម៉ែត្រដែលបានកំណត់ ទើបស្កេនវត្តមានបាន។
+                    </p>
+                </div>
+            </div>
+
             <div class="pt-4 flex justify-end">
                 <button type="submit"
                     class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-blue-500/20 transition flex items-center space-x-1.5">
@@ -105,4 +161,30 @@
         </form>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    function fillOfficeGps() {
+        const status = document.getElementById('geofenceStatus');
+        if (!navigator.geolocation) {
+            status.textContent = 'Browser របស់អ្នកមិនគាំទ្រ GPS ទេ។';
+            return;
+        }
+        status.textContent = 'កំពុងទាញយកទីតាំងបច្ចុប្បន្ន...';
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                document.getElementById('geofenceOfficeLat').value = pos.coords.latitude.toFixed(6);
+                document.getElementById('geofenceOfficeLng').value = pos.coords.longitude.toFixed(6);
+                status.textContent = '✓ បានបំពេញទីតាំងការិយាល័យរួចរាល់ — សូមចុច «រក្សាទុកការកំណត់»។';
+                status.className = 'text-[11px] text-emerald-600 font-medium';
+            },
+            (err) => {
+                status.textContent = 'មិនអាចទាញយក GPS បានទេ៖ ' + err.message;
+                status.className = 'text-[11px] text-rose-600';
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    }
+</script>
+@endpush
 @endsection
